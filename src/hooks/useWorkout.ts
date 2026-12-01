@@ -22,6 +22,8 @@ import {
   type WorkoutPlan,
 } from '@/services/session';
 
+import { addExerciseToDay, removeExerciseFromDay } from '@/services/routines';
+
 import { useRestTimer } from './useRestTimer';
 
 type State = {
@@ -218,6 +220,15 @@ export function useWorkout(chosenDayId: string | undefined) {
     setState(loadState(undefined));
   };
 
+  /** Ajusta el día entrenado a lo que se hizo: quita o añade un ejercicio (desde el resumen). */
+  const adjustRoutine = (exerciseId: string, change: 'remove' | 'add') => {
+    const dayId = state?.plan.finished?.routineDayId;
+    if (!dayId) return;
+    if (change === 'remove') removeExerciseFromDay(db, dayId, exerciseId, new Date());
+    else addExerciseToDay(db, dayId, exerciseId, new Date(), newId);
+    setState(loadState(chosenDayId));
+  };
+
   return {
     state,
     rest: restTimer.rest,
@@ -232,5 +243,6 @@ export function useWorkout(chosenDayId: string | undefined) {
     addSet,
     deleteDraftSet,
     finish,
+    adjustRoutine,
   };
 }

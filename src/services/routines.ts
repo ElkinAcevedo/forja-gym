@@ -1,7 +1,9 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import * as schema from '@/db/schema';
-import type { AppDatabase } from '@/db/types';
+import type { AppDatabase, IdGenerator } from '@/db/types';
+
+import { getProfile } from './profile';
 
 /** Un día de la rutina: su nombre (nulo = descanso) y sus ejercicios en orden. */
 export type RoutineDayPlan = {
@@ -54,4 +56,53 @@ export function getActiveRoutine(db: AppDatabase): ActiveRoutine | null {
       exerciseIds: exercises.filter((e) => e.routineDayId === day.id).map((e) => e.exerciseId),
     })),
   };
+}
+
+/** Quita un ejercicio de un día de la rutina. Borrado lógico, para poder sincronizarlo. */
+export function removeExerciseFromDay(
+  db: AppDatabase,
+  routineDayId: string,
+  exerciseId: string,
+  now: Date,
+) {
+  const at = now.toISOString();
+  const { routineDayExercise: rde } = schema;
+  db.update(rde)
+    .set({ deletedAt: at, updatedAt: at })
+    .where(
+      and(
+        eq(rde.routineDayId, routineDayId),
+        eq(rde.exerciseId, exerciseId),
+        isNull(rde.deletedAt),
+      ),
+    )
+    .run();
+}
+
+/** Añade un ejercicio al final de un día de la rutina, con las series sugeridas. */
+export function addExerciseToDay(
+  db: AppDatabase,
+  routineDayId: string,
+  exerciseId: string,
+  now: Date,
+  newId: IdGenerator,
+) {
+  const { routineDayExercise: rde } = schema;
+  db.transaction((tx) => {
+    const last = tx
+      .select({ max: sql<number | null>`max(${rde.position})` })
+      .from(rde)
+      .where(and(eq(rde.routineDayId, routineDayId), isNull(rde.deletedAt)))
+      .get();
+    tx.insert(rde)
+      .values({
+        id: newId(),
+        userId: getProfile(tx).id,
+        routineDayId,
+        exerciseId,
+        position: (last?.max ?? -1) + 1,
+        updatedAt: now.toISOString(),
+      })
+      .run();
+  });
 }

@@ -2,6 +2,7 @@ import { ensureStarterData } from '@/db/starter';
 import { createTestDatabase, sequentialIds, type TestDatabase } from '@/db/testing';
 import type { SetValues } from '@/domain/workout';
 
+import { addExerciseToDay, removeExerciseFromDay } from './routines';
 import { clearRestPreference, getRestPreference, saveRestPreference } from './preferences';
 import {
   deleteSet,
@@ -123,6 +124,35 @@ describe('servicio de sesión', () => {
       volumeKg: 80 * 8 + 85 * 6,
     });
     expect(getWorkoutPlan(db, NEXT_MONDAY).finished).toBeNull();
+  });
+
+  it('el resumen propone ajustar la rutina a lo que se hizo, y el ajuste se aplica', () => {
+    const plan = getWorkoutPlan(db, MONDAY);
+    const { sessionId } = logBench(kg(80, 8), MONDAY);
+    saveSet(
+      db,
+      {
+        sessionId,
+        routineDayId: plan.day!.id,
+        exerciseId: 'dominadas',
+        position: 0,
+        values: kg(0, 8),
+      },
+      MONDAY,
+      newId,
+    );
+    finishSession(db, sessionId, MONDAY);
+
+    const done = getWorkoutPlan(db, MONDAY).finished!;
+    const skipped = plan.exercises.map((e) => e.card.id).filter((id) => id !== 'banca');
+    expect(done.skipped.map((c) => c.id)).toEqual(skipped);
+    expect(done.added.map((c) => c.id)).toEqual(['dominadas']);
+
+    removeExerciseFromDay(db, done.routineDayId!, skipped[0], MONDAY);
+    addExerciseToDay(db, done.routineDayId!, 'dominadas', MONDAY, newId);
+    const next = getWorkoutPlan(db, NEXT_MONDAY).exercises.map((e) => e.card.id);
+    expect(next).not.toContain(skipped[0]);
+    expect(next.at(-1)).toBe('dominadas');
   });
 
   it('desmarcar una serie la quita de la sesión', () => {

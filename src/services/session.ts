@@ -58,6 +58,11 @@ export type FinishedWorkout = {
   /** Suma de peso × reps, en kg. */
   volumeKg: number;
   records: number;
+  /** Día de la rutina entrenado; nulo = entrenamiento libre. */
+  routineDayId: string | null;
+  /** Ejercicios del día sin ninguna serie y los hechos fuera de él: para ajustar la rutina. */
+  skipped: ExerciseCard[];
+  added: ExerciseCard[];
 };
 
 const valuesOf = (row: typeof schema.setLog.$inferSelect): SetValues => ({
@@ -179,6 +184,7 @@ export function getFinishedToday(db: AppDatabase, now: Date): FinishedWorkout | 
       id: workoutSession.id,
       startedAt: workoutSession.startedAt,
       endedAt: workoutSession.endedAt,
+      routineDayId: workoutSession.routineDayId,
       dayName: routineDay.name,
     })
     .from(workoutSession)
@@ -202,7 +208,11 @@ export function getFinishedToday(db: AppDatabase, now: Date): FinishedWorkout | 
     .all();
   if (sets.length === 0) return null;
 
-  const cards = getExerciseCards(db, [...new Set(sets.map((s) => s.exerciseId))]);
+  const doneIds = [...new Set(sets.map((s) => s.exerciseId))];
+  const cards = getExerciseCards(db, doneIds);
+  const dayIds = session.routineDayId
+    ? (getActiveRoutine(db)?.days.find((d) => d.id === session.routineDayId)?.exerciseIds ?? [])
+    : [];
   return {
     dayName: session.dayName,
     durationS: (Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 1000,
@@ -216,6 +226,12 @@ export function getFinishedToday(db: AppDatabase, now: Date): FinishedWorkout | 
     setCount: sets.length,
     volumeKg: sets.reduce((sum, s) => sum + (s.weightKg ?? 0) * (s.reps ?? 0), 0),
     records: sets.filter((s) => s.isPr).length,
+    routineDayId: session.routineDayId,
+    skipped: getExerciseCards(
+      db,
+      dayIds.filter((id) => !doneIds.includes(id)),
+    ),
+    added: session.routineDayId ? cards.filter((c) => !dayIds.includes(c.id)) : [],
   };
 }
 

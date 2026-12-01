@@ -67,6 +67,7 @@ export default function TrainScreen() {
         workout={plan.finished}
         unit={plan.settings.unit}
         onTrainAgain={() => setTrainAgain(true)}
+        onAdjustRoutine={workout.adjustRoutine}
       />
     );
   }

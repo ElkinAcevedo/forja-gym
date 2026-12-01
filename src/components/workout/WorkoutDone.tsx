@@ -17,10 +17,13 @@ type Props = {
   unit: WeightUnit;
   /** Empezar otra sesión el mismo día. */
   onTrainAgain: () => void;
+  /** Quitar del día de la rutina un ejercicio que no se hizo, o añadir uno que se hizo. */
+  onAdjustRoutine: (exerciseId: string, change: 'remove' | 'add') => void;
 };
 
 /** Resumen del entrenamiento de hoy, una vez terminado: así no se vuelve a cargar el mismo día. */
-export function WorkoutDone({ workout, unit, onTrainAgain }: Props) {
+export function WorkoutDone({ workout, unit, onTrainAgain, onAdjustRoutine }: Props) {
+  const dayName = workout.dayName ?? '';
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -62,9 +65,52 @@ export function WorkoutDone({ workout, unit, onTrainAgain }: Props) {
           ))}
         </Card>
 
+        {(workout.skipped.length > 0 || workout.added.length > 0) && (
+          <Card style={styles.list}>
+            <View>
+              <Text style={styles.name}>Ajusta tu rutina</Text>
+              <Text style={styles.muted}>Para que {dayName} sea lo que de verdad haces.</Text>
+            </View>
+            {workout.skipped.map((card) => (
+              <AdjustRow
+                key={card.id}
+                text={`No hiciste ${card.name}`}
+                action="Quitar"
+                onPress={() => onAdjustRoutine(card.id, 'remove')}
+              />
+            ))}
+            {workout.added.map((card) => (
+              <AdjustRow
+                key={card.id}
+                text={`${card.name} no está en ${dayName}`}
+                action="Añadir"
+                onPress={() => onAdjustRoutine(card.id, 'add')}
+              />
+            ))}
+          </Card>
+        )}
+
         <Button title="Entrenar otra vez" variant="secondary" onPress={onTrainAgain} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Una propuesta de cambio en la rutina con su botón. */
+function AdjustRow({
+  text,
+  action,
+  onPress,
+}: {
+  text: string;
+  action: string;
+  onPress: () => void;
+}) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.muted, styles.fill]}>{text}</Text>
+      <Button title={action} variant="secondary" size="small" onPress={onPress} />
+    </View>
   );
 }
 
