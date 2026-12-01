@@ -108,6 +108,23 @@ describe('servicio de sesión', () => {
     expect(logBench(kg(82.5, 6), NEXT_MONDAY).isPr).toBe(true);
   });
 
+  it('al terminar, el plan trae el resumen de hoy y al día siguiente ya no', () => {
+    const { sessionId } = logBench(kg(80, 8), MONDAY, 0);
+    logBench(kg(85, 6), MONDAY, 1);
+    const end = new Date(MONDAY.getTime() + 45 * 60 * 1000);
+    expect(getWorkoutPlan(db, MONDAY).finished).toBeNull(); // aún en curso
+    finishSession(db, sessionId, end);
+
+    expect(getWorkoutPlan(db, end).finished).toMatchObject({
+      dayName: 'Push',
+      durationS: 45 * 60,
+      exercises: [{ card: { id: 'banca' }, sets: [kg(80, 8), kg(85, 6)] }],
+      setCount: 2,
+      volumeKg: 80 * 8 + 85 * 6,
+    });
+    expect(getWorkoutPlan(db, NEXT_MONDAY).finished).toBeNull();
+  });
+
   it('desmarcar una serie la quita de la sesión', () => {
     const { setId } = logBench(kg(80, 8), MONDAY);
     deleteSet(db, setId, MONDAY);

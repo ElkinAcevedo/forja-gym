@@ -5,7 +5,7 @@
  * Cada serie se guarda en el momento en que se confirma con ✓: si la app se cierra a mitad
  * del entrenamiento no se pierde nada y la sesión se retoma al volver.
  */
-import { and, asc, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import * as schema from '@/db/schema';
 import type { AppDatabase, IdGenerator } from '@/db/types';
@@ -45,6 +45,19 @@ export type WorkoutPlan = {
   trainableDays: { id: string; name: string }[];
   exercises: WorkoutExercise[];
   settings: { autofill: boolean; incrementKg: number; unit: WeightUnit };
+  /** Último entrenamiento terminado hoy, si no hay uno en curso: se muestra su resumen. */
+  finished: FinishedWorkout | null;
+};
+
+/** Resumen de un entrenamiento terminado. */
+export type FinishedWorkout = {
+  dayName: string | null;
+  durationS: number;
+  exercises: { card: ExerciseCard; sets: SetValues[] }[];
+  setCount: number;
+  /** Suma de peso × reps, en kg. */
+  volumeKg: number;
+  records: number;
 };
 
 const valuesOf = (row: typeof schema.setLog.$inferSelect): SetValues => ({
@@ -157,6 +170,55 @@ export function getWorkoutExercise(
   return buildWorkoutExercise(db, card, buildContext(db, sessionId), []);
 }
 
+/** El último entrenamiento terminado hoy (con alguna serie), o null. */
+export function getFinishedToday(db: AppDatabase, now: Date): FinishedWorkout | null {
+  const { workoutSession, setLog, routineDay } = schema;
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const session = db
+    .select({
+      id: workoutSession.id,
+      startedAt: workoutSession.startedAt,
+      endedAt: workoutSession.endedAt,
+      dayName: routineDay.name,
+    })
+    .from(workoutSession)
+    .leftJoin(routineDay, eq(routineDay.id, workoutSession.routineDayId))
+    .where(
+      and(
+        isNotNull(workoutSession.endedAt),
+        isNull(workoutSession.deletedAt),
+        gte(workoutSession.startedAt, midnight.toISOString()),
+      ),
+    )
+    .orderBy(desc(workoutSession.startedAt))
+    .get();
+  if (!session?.endedAt) return null;
+
+  const sets = db
+    .select()
+    .from(setLog)
+    .where(and(eq(setLog.sessionId, session.id), isNull(setLog.deletedAt)))
+    .orderBy(asc(setLog.completedAt))
+    .all();
+  if (sets.length === 0) return null;
+
+  const cards = getExerciseCards(db, [...new Set(sets.map((s) => s.exerciseId))]);
+  return {
+    dayName: session.dayName,
+    durationS: (Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 1000,
+    exercises: cards.map((card) => ({
+      card,
+      sets: sets
+        .filter((s) => s.exerciseId === card.id)
+        .sort((a, b) => a.position - b.position)
+        .map(valuesOf),
+    })),
+    setCount: sets.length,
+    volumeKg: sets.reduce((sum, s) => sum + (s.weightKg ?? 0) * (s.reps ?? 0), 0),
+    records: sets.filter((s) => s.isPr).length,
+  };
+}
+
 /**
  * Qué registrar ahora: la sesión abierta (si hay), el día que se entrena y, por cada
  * ejercicio, su esquema de series, la última sesión y lo ya confirmado hoy.
@@ -206,6 +268,7 @@ export function getWorkoutPlan(db: AppDatabase, now: Date, chosenDayId?: string)
       incrementKg: profile.incrementKg,
       unit: profile.unit,
     },
+    finished: session ? null : getFinishedToday(db, now),
   };
 }
 

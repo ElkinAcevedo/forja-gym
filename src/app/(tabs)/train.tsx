@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CreateExerciseSheet } from '@/components/CreateExerciseSheet';
 import { ExercisePicker } from '@/components/ExercisePicker';
 import { ExerciseThumb } from '@/components/ExerciseThumb';
@@ -13,6 +13,7 @@ import { Toast } from '@/components/Toast';
 import { ExerciseSummary } from '@/components/workout/ExerciseSummary';
 import { RestBar } from '@/components/workout/RestBar';
 import { SetRow } from '@/components/workout/SetRow';
+import { WorkoutDone } from '@/components/workout/WorkoutDone';
 import { db } from '@/db/client';
 import { newId } from '@/db/ids';
 import { formatClock } from '@/domain/format';
@@ -51,11 +52,24 @@ export default function TrainScreen() {
   const { state } = workout;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  // Tras terminar se ve el resumen de hoy; "Entrenar otra vez" vuelve al registro.
+  const [trainAgain, setTrainAgain] = useState(false);
   // Se lee una vez y se vuelve a leer solo al crear un ejercicio propio.
   const [catalog, setCatalog] = useState(() => getExerciseCards(db));
 
   if (!state) return null;
   const { plan, drafts, currentId } = state;
+
+  if (plan.finished && !trainAgain) {
+    return (
+      <WorkoutDone
+        workout={plan.finished}
+        unit={plan.settings.unit}
+        onTrainAgain={() => setTrainAgain(true)}
+      />
+    );
+  }
 
   const picker = (
     <ExercisePicker
@@ -127,10 +141,18 @@ export default function TrainScreen() {
       workout.selectExercise(plan.exercises[index + 1].card.id);
       return;
     }
+    setConfirmFinish(true);
+  };
+
+  const finish = () => {
+    setConfirmFinish(false);
     workout.finish();
     setChosenDayId(undefined);
-    router.navigate('/');
+    setTrainAgain(false);
   };
+  const savedCount = Object.values(drafts)
+    .flat()
+    .filter((d) => d.savedSetId !== null).length;
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -245,6 +267,18 @@ export default function TrainScreen() {
           onPress={onNext}
         />
       </ScrollView>
+      <ConfirmDialog
+        visible={confirmFinish}
+        title="¿Terminar el entrenamiento?"
+        message={
+          savedCount > 0
+            ? `${savedCount} ${savedCount === 1 ? 'serie guardada' : 'series guardadas'}.`
+            : 'No has guardado ninguna serie.'
+        }
+        confirmTitle="Terminar"
+        onConfirm={finish}
+        onCancel={() => setConfirmFinish(false)}
+      />
       <Toast message={toast.message} />
       {picker}
       {createSheet}
