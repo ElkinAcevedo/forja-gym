@@ -110,7 +110,11 @@ export default function TrainScreen() {
   const isLast = index === plan.exercises.length - 1;
 
   const onToggle = (setIndex: number) => {
-    const { isPr } = workout.toggleSet(exercise.card.id, setIndex);
+    const { isPr, missing } = workout.toggleSet(exercise.card.id, setIndex);
+    if (missing) {
+      toast.show(`${missing} en 0: ajústalo antes de marcar la serie`);
+      return;
+    }
     const weight = sets[setIndex].values.weightKg ?? 0;
     if (isPr)
       toast.show(

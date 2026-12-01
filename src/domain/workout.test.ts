@@ -4,6 +4,7 @@ import {
   fieldsFor,
   isExerciseDone,
   isSessionStale,
+  missingField,
   planSets,
 } from './workout';
 
@@ -113,5 +114,24 @@ describe('buildDraftSets', () => {
       { id: 'b', position: 1, values: set(80, 8) },
     ]);
     expect(drafts).toHaveLength(2);
+  });
+});
+
+describe('missingField', () => {
+  it('no deja confirmar una serie con peso o reps en 0', () => {
+    expect(missingField(set(0, 10), 'weight_reps', false)?.label).toBe('Peso');
+    expect(missingField(set(60, 0), 'weight_reps', false)?.label).toBe('Reps');
+    expect(missingField(set(60, 10), 'weight_reps', false)).toBeNull();
+  });
+
+  it('con peso corporal el peso puede ser 0, las reps no', () => {
+    expect(missingField(set(0, 8), 'weight_reps', true)).toBeNull();
+    expect(missingField(set(0, 0), 'weight_reps', true)?.label).toBe('Reps');
+  });
+
+  it('en los ejercicios de tiempo pide el tiempo', () => {
+    const plank = { weightKg: null, reps: null, durationS: 0, distanceM: null };
+    expect(missingField(plank, 'time', true)?.label).toBe('Tiempo');
+    expect(missingField({ ...plank, durationS: 45 }, 'time', true)).toBeNull();
   });
 });

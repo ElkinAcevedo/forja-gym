@@ -8,6 +8,7 @@ import {
   addSetCopy,
   buildDraftSets,
   isExerciseDone,
+  missingField,
   type DraftSet,
   type SetField,
 } from '@/domain/workout';
@@ -101,8 +102,11 @@ export function useWorkout(chosenDayId: string | undefined) {
       ),
     );
 
-  /** Confirma o desmarca una serie. Devuelve si la serie confirmada es un récord. */
-  const toggleSet = (exerciseId: string, index: number): { isPr: boolean } => {
+  /**
+   * Confirma o desmarca una serie. Devuelve si la serie confirmada es un récord o, si no se
+   * pudo confirmar, qué campo sigue en 0.
+   */
+  const toggleSet = (exerciseId: string, index: number): { isPr: boolean; missing?: string } => {
     if (!state) return { isPr: false };
     const set = state.drafts[exerciseId][index];
     const now = new Date();
@@ -113,6 +117,13 @@ export function useWorkout(chosenDayId: string | undefined) {
         sets.map((s, i) => (i === index ? { ...s, savedSetId: null } : s)),
       );
       return { isPr: false };
+    }
+
+    const exercise = state.plan.exercises.find((e) => e.card.id === exerciseId);
+    if (exercise) {
+      const { tracking, equipmentId } = exercise.card;
+      const missing = missingField(set.values, tracking, equipmentId === 'corporal');
+      if (missing) return { isPr: false, missing: missing.label };
     }
 
     const result = saveSet(
@@ -149,7 +160,6 @@ export function useWorkout(chosenDayId: string | undefined) {
             : s.plan,
         },
     );
-    const exercise = state.plan.exercises.find((e) => e.card.id === exerciseId);
     if (exercise) {
       restTimer.start({
         id: exerciseId,
