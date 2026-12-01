@@ -49,9 +49,13 @@ export async function scheduleRestEnd(seconds: number, exerciseName: string) {
   if (!(await prepareNotifications())) return null;
   return Notifications.scheduleNotificationAsync({
     content: { title: '⏱ Descanso terminado', body: `Siguiente serie de ${exerciseName}` },
+    // Sin alarma exacta Android retrasa el aviso minutos para ahorrar batería. 'alarmClock'
+    // (con el permiso USE_EXACT_ALARM de app.json) llega en su hora; a cambio, muestra el
+    // icono de alarma en la barra de estado mientras dura el descanso.
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: Math.max(1, Math.round(seconds)),
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: Date.now() + Math.max(1, seconds) * 1000,
+      delivery: 'alarmClock',
       channelId: REST_CHANNEL_ID,
     },
   });
