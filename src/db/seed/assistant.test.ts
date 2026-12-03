@@ -1,4 +1,4 @@
-import { ASSISTANT_OPTIONS, trainingDays } from './assistant';
+import { ASSISTANT_OPTIONS, sourceOf, trainingDays } from './assistant';
 import { DAY_TEMPLATES, PROGRAMS } from './templates';
 
 const templateIds = DAY_TEMPLATES.map((d) => d.id);
@@ -27,4 +27,13 @@ describe('configuraciones del asistente', () => {
     const keys = ASSISTANT_OPTIONS.map((o) => `${o.programId}|${trainingDays(o.week)}|${o.name}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
+
+  it.each(ASSISTANT_OPTIONS.map((o) => [`${o.programId} · ${o.name}`, o] as const))(
+    '%s cita una fuente publicada',
+    (_name, option) => {
+      const source = sourceOf(option);
+      expect(source.url).toMatch(/^https:\/\/[^\s]+$/);
+      expect(source.name).not.toBe('');
+    },
+  );
 });

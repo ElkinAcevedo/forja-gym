@@ -17,6 +17,7 @@ export type AssistantOptionView = {
   /** Lunes a domingo; `name` nulo = descanso. */
   week: { name: string | null }[];
   frequency: { group: string; times: number }[];
+  source: { name: string; author: string; url: string };
 };
 
 const groupOf = (muscle: MuscleId) => MUSCLES.find((m) => m.id === muscle)?.group ?? muscle;
@@ -77,6 +78,7 @@ export function getAssistantOptions(
       explanation: option.explanation,
       week,
       frequency: weeklyFrequency(trained, groupOf),
+      source: { name: option.sourceName, author: option.sourceAuthor, url: option.sourceUrl },
     };
   });
 }

@@ -159,6 +159,10 @@ export const assistantConfig = sqliteTable(
     name: text('name').notNull(),
     explanation: text('explanation').notNull(),
     week: text('week', { mode: 'json' }).notNull().$type<string[]>(),
+    /** Fuente de esta configuración (a veces distinta de la de su rutina popular). */
+    sourceName: text('source_name').notNull().default(''),
+    sourceAuthor: text('source_author').notNull().default(''),
+    sourceUrl: text('source_url').notNull().default(''),
   },
   (t) => [
     primaryKey({ columns: [t.programId, t.daysPerWeek, t.position] }),

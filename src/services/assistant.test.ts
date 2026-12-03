@@ -13,9 +13,11 @@ describe('asistente de rutinas', () => {
   });
 
   it('solo ofrece los días por semana que describen las fuentes', () => {
-    expect(getAssistantDays(db, 'ppl')).toEqual([3, 6]);
-    expect(getAssistantDays(db, 'ul')).toEqual([4]);
-    expect(getAssistantDays(db, 'bro')).toEqual([5]);
+    expect(getAssistantDays(db, 'ppl')).toEqual([3, 5, 6]);
+    expect(getAssistantDays(db, 'ul')).toEqual([4, 6]);
+    expect(getAssistantDays(db, 'fb')).toEqual([2, 3, 4, 5]);
+    expect(getAssistantDays(db, 'arnold')).toEqual([3, 6]);
+    expect(getAssistantDays(db, 'bro')).toEqual([4, 5, 6]);
   });
 
   it('cada configuración trae su semana y la frecuencia por grupo muscular', () => {
@@ -32,6 +34,12 @@ describe('asistente de rutinas', () => {
     expect(tueThuSat.week[0].name).toBeNull();
     // PPL con 3 días: el pecho se trabaja 1 vez por semana.
     expect(monWedFri.frequency.find((f) => f.group === 'Pecho')?.times).toBe(1);
+
+    // Sin fuente propia usa la de la rutina; con fuente propia, la suya.
+    expect(monWedFri.source.url).toBe('https://www.hevyapp.com/push-pull-legs-ultimate-guide/');
+    expect(getAssistantOptions(db, 'ppl', 5)[0].source.url).toBe(
+      'https://www.strengthlog.com/pplul-split/',
+    );
 
     const [ppl6] = getAssistantOptions(db, 'ppl', 6);
     expect(ppl6.frequency.find((f) => f.group === 'Pecho')?.times).toBe(2);

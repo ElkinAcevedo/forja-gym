@@ -41,6 +41,50 @@ export const DAY_TEMPLATES = [
   { id: 'bro-shoulders', name: 'Hombros y trapecio', focus: 'Hombros y trapecio', exercises: ['pushpress', 'hombromancuernas', 'encogimientosbarra', 'lateralespolea', 'facepull'] },
   { id: 'bro-legs', name: 'Pierna y abdomen', focus: 'Pierna y abdomen', exercises: ['sentadilla', 'gluteham', 'hack', 'femoral', 'extension', 'gemelos', 'elevpiernas'] },
   { id: 'bro-arms', name: 'Bíceps, tríceps y antebrazos', focus: 'Brazos', exercises: ['curlbarraz', 'bancacerrado', 'martillo', 'tricepscuerda', 'predicadorbarra', 'tricepscabeza'] },
+  // Configuraciones extra del asistente: cada bloque sigue la fuente que se indica en `ASSISTANT_OPTIONS`.
+  // StrengthLog · Full-Body Workout Routine, 2x/Week
+  { id: 'fb2-a', name: 'Full Body A', focus: 'Cuerpo completo', exercises: ['sentadilla', 'banca', 'rumano', 'remo'] },
+  { id: 'fb2-b', name: 'Full Body B', focus: 'Cuerpo completo', exercises: ['pesomuerto', 'militar', 'sentadillafrontal', 'jalon'] },
+  // Hevy · 4 Day Workout Split (Full Body 1–4)
+  { id: 'fb4-1', name: 'Full Body 1', focus: 'Cuerpo completo', exercises: ['sentadilla', 'bancacerrado', 'jalonsupino', 'encogimientos', 'martillo', 'triceppolea'] },
+  { id: 'fb4-2', name: 'Full Body 2', focus: 'Cuerpo completo', exercises: ['bancamancuernas', 'remo', 'femoral', 'extension', 'curlbarraz', 'laterales'] },
+  { id: 'fb4-3', name: 'Full Body 3', focus: 'Cuerpo completo', exercises: ['rumano', 'remomancuerna', 'hombromancuernas', 'tricepscabeza', 'cruces', 'pallof'] },
+  { id: 'fb4-4', name: 'Full Body 4', focus: 'Cuerpo completo', exercises: ['prensa', 'inclinadomaquina', 'remocerrado', 'predicador', 'gemelos', 'crunch'] },
+  // StrengthLog · High Frequency Full Body Program, 5x/Week
+  { id: 'fb5-1', name: 'Full Body 1', focus: 'Cuerpo completo', exercises: ['sentadilla', 'bancamancuernas', 'rumano', 'remomancuerna', 'pressfrances', 'elevpiernas'] },
+  { id: 'fb5-2', name: 'Full Body 2', focus: 'Cuerpo completo', exercises: ['militar', 'jalon', 'bulgara', 'femoral', 'curl', 'facepull'] },
+  { id: 'fb5-3', name: 'Full Body 3', focus: 'Cuerpo completo', exercises: ['pesomuerto', 'inclinado', 'laterales', 'tricepscabezapolea', 'gemelos', 'crunch'] },
+  { id: 'fb5-4', name: 'Full Body 4', focus: 'Cuerpo completo', exercises: ['banca', 'remo', 'extension', 'femoralsentado', 'curlmaquina', 'peckinvertido'] },
+  { id: 'fb5-5', name: 'Full Body 5', focus: 'Cuerpo completo', exercises: ['prensa', 'hipthrustmaquina', 'jaloncerrado', 'hombromancuernas', 'hiperextensiones', 'gemelossentado'] },
+  // StrengthLog · 6-Day Upper/Lower Workout Split (la fuente no da series ni repeticiones)
+  { id: 'ul6-upper1', name: 'Upper 1', focus: 'Tren superior', exercises: ['banca', 'remo', 'militar', 'martillo', 'fondos'] },
+  { id: 'ul6-lower1', name: 'Lower 1', focus: 'Tren inferior', exercises: ['sentadilla', 'rumano', 'gemelos', 'rueda'] },
+  { id: 'ul6-upper2', name: 'Upper 2', focus: 'Tren superior', exercises: ['inclinado', 'jalon', 'hombromancuernas', 'curl', 'pressfrances'] },
+  { id: 'ul6-lower2', name: 'Lower 2', focus: 'Tren inferior', exercises: ['prensa', 'femoral', 'gemelossentado', 'elevpiernas'] },
+  { id: 'ul6-upper3', name: 'Upper 3', focus: 'Tren superior', exercises: ['cruces', 'remomancuerna', 'laterales', 'facepull', 'predicadorbarra', 'tricepscabezapolea'] },
+  { id: 'ul6-lower3', name: 'Lower 3', focus: 'Tren inferior', exercises: ['extension', 'zancadasbarra', 'femoralsentado', 'gemelos', 'crunch'] },
+  // StrengthLog · PPLUL (Push Pull Legs Upper Lower)
+  { id: 'pplul-push', name: 'Push', focus: 'Empuje', exercises: ['inclinado', 'pechomaquina', 'lateralespolea', 'cruces', 'tricepscabeza'] },
+  { id: 'pplul-pull', name: 'Pull', focus: 'Tirón', exercises: ['jalon', 'remomancuerna', 'pullover', 'curlmancuernas', 'peckinvertido'] },
+  { id: 'pplul-legs', name: 'Legs', focus: 'Pierna', exercises: ['prensa', 'bulgara', 'extension', 'femoralsentado', 'rumano'] },
+  { id: 'pplul-upper', name: 'Upper', focus: 'Tren superior', exercises: ['banca', 'dominadas', 'militar', 'remo', 'pressfrances', 'curl'] },
+  { id: 'pplul-lower', name: 'Lower', focus: 'Tren inferior', exercises: ['sentadilla', 'pesomuerto', 'femoral', 'zancadasbarra'] },
+  // JEFIT · Arnold Split: 6-Day Workout Plan + 3 & 5-Day Versions
+  { id: 'arnold3-chestback', name: 'Pecho y espalda', focus: 'Pecho y espalda', exercises: ['banca', 'dominadas', 'inclinado', 'remo', 'cruces', 'remocerrado'] },
+  { id: 'arnold3-shouldersarms', name: 'Hombros y brazos', focus: 'Hombros y brazos', exercises: ['militar', 'laterales', 'facepull', 'curl', 'bancacerrado', 'curlinclinado', 'tricepscuerda'] },
+  { id: 'arnold3-legs', name: 'Pierna', focus: 'Pierna', exercises: ['sentadilla', 'rumano', 'prensa', 'femoral', 'gemelos', 'elevpiernas'] },
+  // Hevy · 4 Day Workout Split (Bro Split de 4 días)
+  { id: 'bro4-chestshoulders', name: 'Pecho y hombros', focus: 'Pecho y hombros', exercises: ['bancamancuernas', 'hombromancuernas', 'inclinadomaquina', 'encogimientos', 'laterales', 'cruces'] },
+  { id: 'bro4-back', name: 'Espalda', focus: 'Espalda', exercises: ['remo', 'jalonsupino', 'remomancuerna', 'remocerrado'] },
+  { id: 'bro4-legs', name: 'Pierna', focus: 'Pierna', exercises: ['sentadilla', 'rumano', 'prensa', 'femoral', 'extension', 'gemelos'] },
+  { id: 'bro4-armsabs', name: 'Brazos y abdomen', focus: 'Brazos y abdomen', exercises: ['curlbarraz', 'bancacerrado', 'martillo', 'triceppolea', 'predicador', 'tricepscabeza', 'crunch', 'pallof'] },
+  // Hevy · 6 Day Workout Split (Bro Split de 6 días)
+  { id: 'bro6-chest', name: 'Pecho', focus: 'Pecho', exercises: ['bancamancuernas', 'inclinado', 'fondos', 'peckdeck'] },
+  { id: 'bro6-back', name: 'Espalda', focus: 'Espalda', exercises: ['remo', 'jalon', 'remocerrado', 'remomancuerna'] },
+  { id: 'bro6-legs', name: 'Pierna', focus: 'Pierna', exercises: ['sentadilla', 'rumanomancuernas', 'zancadas', 'extension', 'femoral'] },
+  { id: 'bro6-shoulders', name: 'Hombros y trapecio', focus: 'Hombros y trapecio', exercises: ['militar', 'encogimientos', 'laterales', 'frontalespolea', 'facepull'] },
+  { id: 'bro6-arms', name: 'Brazos', focus: 'Brazos', exercises: ['pressfrancesmancuernas', 'curlmaquina', 'tricepscuerda'] },
+  { id: 'bro6-calvesabs', name: 'Antebrazos, gemelos y abdomen', focus: 'Antebrazos, gemelos y abdomen', exercises: ['gemelos', 'curlmuneca', 'gemelossentado', 'crunch', 'elevpiernas'] },
 ] as const satisfies readonly { id: string; name: string; focus: string; exercises: readonly ExerciseId[] }[];
 
 export type DayTemplateId = (typeof DAY_TEMPLATES)[number]['id'];
@@ -61,7 +105,7 @@ export const PROGRAMS = [
     abbr: 'PPL',
     tag: 'Push · Pull · Legs',
     level: 'Intermedio',
-    daysLabel: '3 días (la guía también explica 4, 5 y 6)',
+    daysLabel: '3, 5 o 6 días',
     plan: ['ppl-push', 'ppl-pull', 'ppl-legs'],
     description:
       'Divide el entrenamiento en tres sesiones: empuje (pecho, hombro, tríceps), tirón ' +
@@ -83,7 +127,7 @@ export const PROGRAMS = [
     abbr: 'U/L',
     tag: 'Upper · Lower · Upper · Lower',
     level: 'La fuente no indica nivel',
-    daysLabel: '4 días',
+    daysLabel: '4 o 6 días',
     plan: ['ul-upper1', 'ul-lower1', 'ul-upper2', 'ul-lower2'],
     description:
       'Alterna dos sesiones de tren superior y dos de inferior en la semana: practicas los ' +
@@ -107,7 +151,7 @@ export const PROGRAMS = [
     abbr: 'FB',
     tag: '3 sesiones cortas',
     level: 'Intermedio con poco tiempo, o para retomar tras una pausa',
-    daysLabel: '3 días',
+    daysLabel: '2 a 5 días',
     plan: ['fb-1', 'fb-2', 'fb-3'],
     description:
       'Tres entrenamientos cortos por semana de dos ejercicios compuestos cada uno, y el ' +
@@ -129,7 +173,7 @@ export const PROGRAMS = [
     abbr: 'AS',
     tag: 'Pecho y espalda · Hombros y brazos · Pierna',
     level: 'Avanzado: "no es una rutina para principiantes"',
-    daysLabel: '6 días',
+    daysLabel: '3 o 6 días',
     plan: ['arnold-chestback', 'arnold-shouldersarms', 'arnold-legs'],
     description:
       'Rutina de culturismo de alto volumen y alta frecuencia, tomada del libro de Arnold ' +
@@ -154,7 +198,7 @@ export const PROGRAMS = [
     abbr: 'BRO',
     tag: 'Un grupo muscular por día',
     level: 'La fuente lo recomienda también para principiantes, con menos series al empezar',
-    daysLabel: '5 días',
+    daysLabel: '4, 5 o 6 días',
     plan: ['bro-chest', 'bro-back', 'bro-shoulders', 'bro-legs', 'bro-arms'],
     description:
       'Cada grupo muscular se entrena una vez por semana: lunes pecho, martes espalda, ' +

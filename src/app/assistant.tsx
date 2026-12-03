@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -162,6 +162,14 @@ function OptionsStep({
             ))}
           </View>
           <Text style={styles.muted}>{option.explanation}</Text>
+          <Pressable
+            onPress={() => Linking.openURL(option.source.url)}
+            accessibilityRole="link"
+            accessibilityLabel={`Abrir la fuente: ${option.source.name}`}>
+            <Text style={styles.link}>
+              Fuente: {option.source.name} · {option.source.author}
+            </Text>
+          </Pressable>
           <Button title="Usar esta rutina" onPress={() => onPick(option)} />
         </Card>
       ))}
@@ -176,6 +184,7 @@ const styles = StyleSheet.create({
   back: { color: color.text, fontSize: 34, lineHeight: 34 },
   title: { color: color.text, fontSize: font.title, fontWeight: '800', letterSpacing: -0.5 },
   muted: { color: color.textMuted, fontSize: font.caption },
+  link: { color: color.accent, fontSize: font.caption },
   option: { gap: space.xs },
   optionName: { color: color.text, fontSize: font.display, fontWeight: '800' },
   optionCard: { gap: space.md },

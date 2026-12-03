@@ -10,7 +10,7 @@ import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from '../schema';
 import type { AppDatabase } from '../types';
 import { ACHIEVEMENTS } from './achievements';
-import { ASSISTANT_OPTIONS, trainingDays } from './assistant';
+import { ASSISTANT_OPTIONS, sourceOf, trainingDays } from './assistant';
 import { EQUIPMENT } from './equipment';
 import { EXERCISE_LIST } from './exercises';
 import { MUSCLES } from './muscles';
@@ -18,7 +18,7 @@ import { DAY_TEMPLATES, PROGRAMS } from './templates';
 import { LEVEL_STANDARDS, REP_SCHEMES } from './training';
 
 /** Súbelo cada vez que cambien los datos del catálogo para que se recarguen. */
-export const CATALOG_VERSION = 8;
+export const CATALOG_VERSION = 9;
 
 /**
  * Columnas no clave de una tabla con el valor que se intentó insertar (`excluded`),
@@ -185,6 +185,10 @@ export function seedCatalog(db: AppDatabase): boolean {
           name: option.name,
           explanation: option.explanation,
           week: [...option.week],
+          // Sin fuente propia vale la de la rutina popular.
+          sourceName: sourceOf(option).name,
+          sourceAuthor: sourceOf(option).author,
+          sourceUrl: sourceOf(option).url,
         })),
       )
       .run();
