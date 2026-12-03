@@ -44,6 +44,7 @@ export const EXERCISES = [
   { id: 'fondos', name: 'Fondos en paralelas', equipment: 'corporal', compound: false, rest: 120, primary: ['triceps', 'pecho'], secondary: ['deltoide_anterior'] },
   // Hombro y trapecio
   { id: 'militar', name: 'Press militar con barra', equipment: 'barra', compound: true, rest: 150, primary: ['deltoide_anterior', 'deltoide_lateral'], secondary: ['triceps', 'trapecio'] },
+  { id: 'pushpress', name: 'Push press con barra', equipment: 'barra', compound: true, rest: 150, primary: ['deltoide_anterior'], secondary: ['triceps', 'cuadriceps'] },
   { id: 'hombromancuernas', name: 'Shoulder press con mancuernas', equipment: 'mancuernas', compound: true, rest: 120, primary: ['deltoide_anterior', 'deltoide_lateral'], secondary: ['triceps', 'trapecio'] },
   { id: 'hombromaquina', name: 'Shoulder press en máquina', equipment: 'maquina', compound: true, rest: 120, primary: ['deltoide_anterior', 'deltoide_lateral'], secondary: ['triceps'] },
   { id: 'hombrosmith', name: 'Press de hombro en Smith', equipment: 'smith', compound: true, rest: 120, primary: ['deltoide_anterior', 'deltoide_lateral'], secondary: ['triceps'] },

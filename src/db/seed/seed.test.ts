@@ -29,7 +29,7 @@ describe('seedCatalog', () => {
     expect(count('exercise')).toBe(EXERCISE_LIST.length);
     expect(count('rep_scheme')).toBe(6);
     expect(count('level_standard')).toBe(25); // 5 ejercicios × 5 niveles
-    expect(count('day_template')).toBe(12);
+    expect(count('day_template')).toBe(63); // 4 de la rutina inicial + 59 de las fuentes de las rutinas populares
     expect(count('program_template')).toBe(5);
     expect(count('achievement')).toBe(8);
     expect(count('assistant_config')).toBeGreaterThan(0);

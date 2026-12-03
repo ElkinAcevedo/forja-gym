@@ -29,6 +29,20 @@
       "when": 1795821108314,
       "tag": "0003_ejercicios_propios",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796313522578,
+      "tag": "0004_fuente_de_rutinas",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796318516325,
+      "tag": "0005_fuente_de_configuraciones",
+      "breakpoints": true
     }
   ]
 }
