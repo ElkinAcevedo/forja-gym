@@ -51,6 +51,18 @@ export default function RoutinesScreen() {
           variant="full"
         />
 
+        <Pressable
+          onPress={() => router.push('/assistant')}
+          accessibilityRole="button"
+          accessibilityLabel="Diseñar rutina guiada">
+          <Card hero>
+            <Text style={styles.dayName}>Diseñar rutina guiada</Text>
+            <Text style={styles.muted}>
+              Elige un estilo y tus días por semana: te propongo configuraciones de fuentes reales.
+            </Text>
+          </Card>
+        </Pressable>
+
         {tab === 'popular' ? (
           programs.map((program) => (
             <Pressable

@@ -1,4 +1,4 @@
-import { combineMuscles, muscleLoads } from './muscles';
+import { combineMuscles, muscleLoads, weeklyFrequency } from './muscles';
 
 describe('combineMuscles', () => {
   it('une los principales sin repetir y conserva el orden', () => {
@@ -40,5 +40,24 @@ describe('muscleLoads', () => {
   it('un músculo solo de apoyo con pocas series es de intensidad baja', () => {
     const [load] = muscleLoads([{ name: 'Remo', primary: [], secondary: ['biceps'], sets: 3 }]);
     expect(load).toMatchObject({ sets: 1.5, level: 'baja' });
+  });
+});
+
+describe('weeklyFrequency', () => {
+  const groupOf = (m: string) => (m === 'pecho' ? 'Pecho' : 'Brazos');
+
+  it('cuenta los días por grupo, sin repetir dentro del mismo día', () => {
+    const days = [
+      { primary: ['pecho', 'triceps', 'biceps'], secondary: [] },
+      { primary: ['biceps'], secondary: ['pecho'] },
+    ];
+    expect(weeklyFrequency(days, groupOf)).toEqual([
+      { group: 'Brazos', times: 2 },
+      { group: 'Pecho', times: 1 },
+    ]);
+  });
+
+  it('una semana sin entrenamientos no tiene frecuencias', () => {
+    expect(weeklyFrequency([], groupOf)).toEqual([]);
   });
 });

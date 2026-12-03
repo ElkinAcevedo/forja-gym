@@ -64,3 +64,22 @@ export function muscleLoads<Id extends string>(
     .map((l) => ({ ...l, level: levelOf(l.sets) }))
     .sort((a, b) => b.sets - a.sets);
 }
+
+/**
+ * Cuántos días de la semana se trabaja cada grupo muscular (pecho, espalda…). Cuenta solo los
+ * músculos principales de cada día y ordena de más a menos frecuente.
+ */
+export function weeklyFrequency<Id extends string>(
+  days: readonly MuscleSet<Id>[],
+  groupOf: (muscle: Id) => string,
+): { group: string; times: number }[] {
+  const times = new Map<string, number>();
+  for (const day of days) {
+    for (const group of new Set(day.primary.map(groupOf))) {
+      times.set(group, (times.get(group) ?? 0) + 1);
+    }
+  }
+  return [...times]
+    .map(([group, count]) => ({ group, times: count }))
+    .sort((a, b) => b.times - a.times);
+}

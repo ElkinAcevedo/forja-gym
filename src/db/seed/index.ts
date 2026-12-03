@@ -10,7 +10,7 @@ import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import * as schema from '../schema';
 import type { AppDatabase } from '../types';
 import { ACHIEVEMENTS } from './achievements';
-import { buildAssistantOptions, DAYS_PER_WEEK } from './assistant';
+import { ASSISTANT_OPTIONS, trainingDays } from './assistant';
 import { EQUIPMENT } from './equipment';
 import { EXERCISE_LIST } from './exercises';
 import { MUSCLES } from './muscles';
@@ -18,7 +18,7 @@ import { DAY_TEMPLATES, PROGRAMS } from './templates';
 import { LEVEL_STANDARDS, REP_SCHEMES } from './training';
 
 /** Súbelo cada vez que cambien los datos del catálogo para que se recarguen. */
-export const CATALOG_VERSION = 7;
+export const CATALOG_VERSION = 8;
 
 /**
  * Columnas no clave de una tabla con el valor que se intentó insertar (`excluded`),
@@ -173,18 +173,19 @@ export function seedCatalog(db: AppDatabase): boolean {
 
     tx.insert(schema.assistantConfig)
       .values(
-        PROGRAMS.flatMap((program) =>
-          DAYS_PER_WEEK.flatMap((daysPerWeek) =>
-            buildAssistantOptions(program.id, daysPerWeek).map((option, position) => ({
-              programId: program.id,
-              daysPerWeek,
-              position,
-              name: option.name,
-              explanation: option.explanation,
-              week: [...option.week],
-            })),
-          ),
-        ),
+        ASSISTANT_OPTIONS.map((option, i) => ({
+          programId: option.programId,
+          daysPerWeek: trainingDays(option.week),
+          // Posición dentro de su programa y número de días (la clave primaria).
+          position: ASSISTANT_OPTIONS.slice(0, i).filter(
+            (o) =>
+              o.programId === option.programId &&
+              trainingDays(o.week) === trainingDays(option.week),
+          ).length,
+          name: option.name,
+          explanation: option.explanation,
+          week: [...option.week],
+        })),
       )
       .run();
 

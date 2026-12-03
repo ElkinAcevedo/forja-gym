@@ -1,25 +1,27 @@
 import type { ExerciseId } from './exercises';
 
-/** Días tipo reutilizables por las rutinas populares y el asistente (mockup). */
+/**
+ * Días tipo. Los cuatro primeros son los de la rutina inicial que eligió el usuario; el resto
+ * sale de las fuentes de las rutinas populares (ver `PROGRAMS`).
+ */
 // prettier-ignore
 export const DAY_TEMPLATES = [
   { id: 'push', name: 'Push', focus: 'Empuje', exercises: ['banca', 'inclinado', 'militar', 'laterales', 'triceppolea'] },
   { id: 'pull', name: 'Pull', focus: 'Tirón', exercises: ['dominadas', 'remo', 'jalon', 'facepull', 'curl'] },
   { id: 'legs', name: 'Legs', focus: 'Pierna', exercises: ['sentadilla', 'rumano', 'prensa', 'femoral', 'gemelos'] },
   { id: 'upper', name: 'Upper', focus: 'Tren superior', exercises: ['banca', 'remo', 'militar', 'jalon', 'curl', 'triceppolea'] },
-  { id: 'lower', name: 'Lower', focus: 'Tren inferior', exercises: ['sentadilla', 'rumano', 'extension', 'femoral', 'gemelos', 'crunch'] },
-  { id: 'full', name: 'Full Body', focus: 'Cuerpo completo', exercises: ['sentadilla', 'banca', 'remo', 'militar', 'rumano', 'crunch'] },
-  { id: 'chestback', name: 'Pecho + Espalda', focus: 'Pecho y espalda', exercises: ['banca', 'dominadas', 'inclinado', 'remo', 'peckdeck'] },
-  { id: 'armsh', name: 'Hombro + Brazo', focus: 'Hombros y brazos', exercises: ['militar', 'laterales', 'curl', 'triceppolea', 'martillo'] },
-  { id: 'chest', name: 'Pecho', focus: 'Pecho', exercises: ['banca', 'inclinado', 'peckdeck', 'fondos'] },
-  { id: 'back', name: 'Espalda', focus: 'Espalda', exercises: ['dominadas', 'remo', 'jalon', 'facepull'] },
-  { id: 'shoulders', name: 'Hombros', focus: 'Hombros', exercises: ['militar', 'laterales', 'facepull', 'crunch'] },
-  { id: 'arms', name: 'Brazos', focus: 'Brazos', exercises: ['curl', 'martillo', 'triceppolea', 'fondos'] },
   // Días de las rutinas populares: cada uno sigue la fuente de su programa (ver `PROGRAMS`).
   // Hevy · "Push Pull Legs Routine: 3, 4, 5 & 6-Day PPL Splits" (plan de 3 días)
   { id: 'ppl-push', name: 'Push', focus: 'Empuje', exercises: ['banca', 'inclinado', 'hombromancuernas', 'cruces', 'laterales', 'tricepscuerda'] },
   { id: 'ppl-pull', name: 'Pull', focus: 'Tirón', exercises: ['remo', 'jalon', 'remocerrado', 'encogimientos', 'curl', 'facepull'] },
   { id: 'ppl-legs', name: 'Legs', focus: 'Pierna', exercises: ['sentadilla', 'rumanomancuernas', 'extension', 'femoralsentado', 'gemelossentado', 'crunch'] },
+  // Hevy · mismo artículo, ejemplo de 6 días (segunda vuelta con ejercicios distintos)
+  { id: 'ppl6-push1', name: 'Push 1', focus: 'Empuje', exercises: ['banca', 'hombromaquina', 'crucesbaja', 'flexiones'] },
+  { id: 'ppl6-pull1', name: 'Pull 1', focus: 'Tirón', exercises: ['dominadas', 'jalon', 'curlmancuernas', 'facepull'] },
+  { id: 'ppl6-legs1', name: 'Legs 1', focus: 'Pierna', exercises: ['sentadilla', 'rumano', 'gluteham', 'femoral', 'gemelossmith'] },
+  { id: 'ppl6-push2', name: 'Push 2', focus: 'Empuje', exercises: ['inclinado', 'hombromancuernas', 'patadatriceps', 'tricepscabeza'] },
+  { id: 'ppl6-pull2', name: 'Pull 2', focus: 'Tirón', exercises: ['remo', 'pullover', 'curlbarraz'] },
+  { id: 'ppl6-legs2', name: 'Legs 2', focus: 'Pierna', exercises: ['prensa', 'zancadas', 'extension', 'gemelossentado', 'crunch'] },
   // StrengthLog · "Upper/Lower Body Split Program, 4x/Week" (incluye los ejercicios opcionales)
   { id: 'ul-upper1', name: 'Upper 1', focus: 'Tren superior', exercises: ['banca', 'dominadas', 'inclinado', 'remo', 'triceppolea', 'curl'] },
   { id: 'ul-lower1', name: 'Lower 1', focus: 'Tren inferior', exercises: ['sentadilla', 'rumano', 'extension', 'elevpiernas'] },
