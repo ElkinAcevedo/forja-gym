@@ -11,6 +11,7 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { ExerciseThumb } from '../ExerciseThumb';
 import { StatTile } from '../StatTile';
+import { MuscleWork } from './MuscleWork';
 
 type Props = {
   workout: FinishedWorkout;
@@ -43,6 +44,8 @@ export function WorkoutDone({ workout, unit, onTrainAgain, onAdjustRoutine }: Pr
             compact
           />
         </View>
+
+        <MuscleWork exercises={workout.exercises} />
 
         <Card style={styles.list}>
           {workout.exercises.map(({ card, sets }) => (

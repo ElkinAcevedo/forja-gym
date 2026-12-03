@@ -10,9 +10,10 @@ import { MuscleChips } from '@/components/MuscleChips';
 import { SectionHeader } from '@/components/SectionHeader';
 import { StatTile } from '@/components/StatTile';
 import { WeekStrip } from '@/components/WeekStrip';
+import { MuscleWork } from '@/components/workout/MuscleWork';
 import { db } from '@/db/client';
 import { formatLongDate } from '@/domain/dates';
-import { formatSet } from '@/domain/format';
+import { formatClock, formatSet } from '@/domain/format';
 import { formatVolume, formatWeight, isWeightPerDumbbell } from '@/domain/units';
 import { useFocusData } from '@/hooks/useFocusData';
 import { getHomeData, type HomeData } from '@/services/home';
@@ -47,7 +48,23 @@ export default function HomeScreen() {
         />
 
         <SectionHeader title="Hoy" />
-        {data.today ? (
+        {data.done ? (
+          <>
+            <Text style={styles.muted}>
+              {data.done.dayName ?? 'Entrenamiento libre'} · hecho 💪
+            </Text>
+            <View style={styles.stats}>
+              <StatTile label="Duración" value={formatClock(data.done.durationS)} compact />
+              <StatTile label="Series" value={String(data.done.setCount)} compact />
+              <StatTile
+                label="Volumen"
+                value={formatVolume(data.done.volumeKg, data.unit)}
+                compact
+              />
+            </View>
+            <MuscleWork exercises={data.done.exercises} />
+          </>
+        ) : data.today ? (
           <TodayCard routineName={data.routineName} today={data.today} onStart={goToTrain} />
         ) : (
           <Card>

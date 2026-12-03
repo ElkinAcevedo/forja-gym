@@ -7,6 +7,7 @@ import { estimateWorkoutMinutes, suggestedScheme } from '@/domain/training';
 import { getExerciseCards, type ExerciseCard } from './catalog';
 import { getProfile, getRepSchemes } from './profile';
 import { getActiveRoutine } from './routines';
+import { getFinishedToday, type FinishedWorkout } from './session';
 import { getRecentRecords, getWeekSummary, type RecentRecord, type WeekSummary } from './stats';
 
 const RECENT_RECORDS = 3;
@@ -30,6 +31,8 @@ export type HomeData = {
     muscles: MuscleSet<ExerciseCard['primary'][number]>;
     estimatedMinutes: number;
   } | null;
+  /** Entrenamiento ya terminado hoy: Inicio muestra su resumen en vez de "hoy te toca". */
+  done: FinishedWorkout | null;
   summary: WeekSummary & { plannedSessions: number };
   records: (RecentRecord & { exercise: ExerciseCard })[];
 };
@@ -76,6 +79,7 @@ export function getHomeData(db: AppDatabase, now: Date): HomeData {
     routineName: routine?.name ?? '',
     week,
     today,
+    done: getFinishedToday(db, now),
     summary: {
       ...getWeekSummary(db, monday, nextMonday),
       plannedSessions: days.filter((d) => d.name !== null).length,
