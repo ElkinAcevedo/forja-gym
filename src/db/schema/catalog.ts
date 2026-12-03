@@ -122,6 +122,12 @@ export const programTemplate = sqliteTable('program_template', {
   daysLabel: text('days_label').notNull(),
   description: text('description').notNull(),
   tips: text('tips').notNull(),
+  /** Fuente publicada de la que sale la rutina (nada se inventa). */
+  sourceName: text('source_name').notNull().default(''),
+  sourceAuthor: text('source_author').notNull().default(''),
+  sourceUrl: text('source_url').notNull().default(''),
+  /** Equivalencias y ejercicios de la fuente que no están en el catálogo. */
+  notes: text('notes').notNull().default(''),
 });
 
 export const programTemplateDay = sqliteTable(

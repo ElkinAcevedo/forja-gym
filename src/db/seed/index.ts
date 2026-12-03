@@ -14,11 +14,11 @@ import { buildAssistantOptions, DAYS_PER_WEEK } from './assistant';
 import { EQUIPMENT } from './equipment';
 import { EXERCISE_LIST } from './exercises';
 import { MUSCLES } from './muscles';
-import { DAY_TEMPLATES, PROGRAMS, PROGRESSION_TIPS } from './templates';
+import { DAY_TEMPLATES, PROGRAMS } from './templates';
 import { LEVEL_STANDARDS, REP_SCHEMES } from './training';
 
 /** Súbelo cada vez que cambien los datos del catálogo para que se recarguen. */
-export const CATALOG_VERSION = 6;
+export const CATALOG_VERSION = 7;
 
 /**
  * Columnas no clave de una tabla con el valor que se intentó insertar (`excluded`),
@@ -151,7 +151,12 @@ export function seedCatalog(db: AppDatabase): boolean {
 
     upsert(
       schema.programTemplate,
-      PROGRAMS.map(({ plan, ...program }) => ({ ...program, tips: PROGRESSION_TIPS })),
+      PROGRAMS.map(({ plan, source, ...program }) => ({
+        ...program,
+        sourceName: source.name,
+        sourceAuthor: source.author,
+        sourceUrl: source.url,
+      })),
       schema.programTemplate.id,
     );
     tx.insert(schema.programTemplateDay)

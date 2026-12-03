@@ -14,6 +14,7 @@ import { WeekStrip } from '@/components/WeekStrip';
 import { db } from '@/db/client';
 import { WEEKDAY_NAMES, weekdayIndex } from '@/domain/dates';
 import { useFocusData } from '@/hooks/useFocusData';
+import { listPrograms } from '@/services/programs';
 import { activateRoutine, getRoutinesOverview, type RoutineDayDetail } from '@/services/routines';
 import { color, font, space } from '@/theme';
 
@@ -29,6 +30,8 @@ const loadOverview = () => getRoutinesOverview(db);
 export default function RoutinesScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('mine');
   const [data, reload] = useFocusData(loadOverview);
+  // El catálogo no cambia con la app abierta: se lee una vez, ya con la base lista.
+  const [programs] = useState(() => listPrograms(db));
   if (!data) return null;
 
   const { active, others } = data;
@@ -49,11 +52,21 @@ export default function RoutinesScreen() {
         />
 
         {tab === 'popular' ? (
-          <Card>
-            <Text style={styles.muted}>
-              Las rutinas populares y su detalle llegan en esta misma fase.
-            </Text>
-          </Card>
+          programs.map((program) => (
+            <Pressable
+              key={program.id}
+              onPress={() => router.push({ pathname: '/program', params: { id: program.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver ${program.name}`}>
+              <Card style={styles.program}>
+                <Text style={styles.dayName}>{program.name}</Text>
+                <Text style={styles.muted}>{program.tag}</Text>
+                <Text style={styles.muted}>
+                  {program.daysLabel} · {program.level}
+                </Text>
+              </Card>
+            </Pressable>
+          ))
         ) : (
           <>
             {active && (
@@ -158,5 +171,6 @@ const styles = StyleSheet.create({
   dayName: { color: color.text, fontSize: font.display, fontWeight: '800' },
   thumbs: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   bodies: { flexDirection: 'row', gap: 2 },
+  program: { gap: space.xs },
   otherRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });
