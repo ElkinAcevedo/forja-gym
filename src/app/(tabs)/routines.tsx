@@ -1,5 +1,6 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body/BodyMap';
@@ -32,6 +33,8 @@ export default function RoutinesScreen() {
 
   const { active, others } = data;
   const todayIndex = weekdayIndex(new Date());
+  const openDay = (weekday: number) =>
+    router.push({ pathname: '/routine-day', params: { weekday: String(weekday) } });
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
@@ -56,10 +59,15 @@ export default function RoutinesScreen() {
             {active && (
               <>
                 <SectionHeader title={active.name} />
-                <WeekStrip days={active.days.map((d) => ({ name: d.name }))} />
+                <WeekStrip days={active.days.map((d) => ({ name: d.name }))} onPressDay={openDay} />
                 {active.days.map((day) =>
                   day.name ? (
-                    <DayCard key={day.id} day={day} isToday={day.weekday === todayIndex} />
+                    <DayCard
+                      key={day.id}
+                      day={day}
+                      isToday={day.weekday === todayIndex}
+                      onPress={() => openDay(day.weekday)}
+                    />
                   ) : null,
                 )}
               </>
@@ -95,35 +103,48 @@ export default function RoutinesScreen() {
 }
 
 /** Un día de entrenamiento: nombre, músculos, mapa y los primeros ejercicios. */
-function DayCard({ day, isToday }: { day: RoutineDayDetail; isToday: boolean }) {
+function DayCard({
+  day,
+  isToday,
+  onPress,
+}: {
+  day: RoutineDayDetail;
+  isToday: boolean;
+  onPress: () => void;
+}) {
   const extra = day.exercises.length - THUMBS_SHOWN;
   return (
-    <Card style={styles.dayCard}>
-      <View style={styles.fill}>
-        <Text style={styles.muted}>
-          {WEEKDAY_NAMES[day.weekday]}
-          {isToday ? ' · Hoy' : ''}
-        </Text>
-        <Text style={styles.dayName}>{day.name}</Text>
-        <MuscleChips primary={day.muscles.primary} secondary={[]} />
-        <View style={styles.thumbs}>
-          {day.exercises.slice(0, THUMBS_SHOWN).map((e) => (
-            <ExerciseThumb
-              key={e.id}
-              primary={e.primary}
-              secondary={e.secondary}
-              equipment={e.equipmentId}
-              size={42}
-            />
-          ))}
-          {extra > 0 && <Text style={styles.muted}>+{extra}</Text>}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Editar ${day.name}`}>
+      <Card style={styles.dayCard}>
+        <View style={styles.fill}>
+          <Text style={styles.muted}>
+            {WEEKDAY_NAMES[day.weekday]}
+            {isToday ? ' · Hoy' : ''}
+          </Text>
+          <Text style={styles.dayName}>{day.name}</Text>
+          <MuscleChips primary={day.muscles.primary} secondary={[]} />
+          <View style={styles.thumbs}>
+            {day.exercises.slice(0, THUMBS_SHOWN).map((e) => (
+              <ExerciseThumb
+                key={e.id}
+                primary={e.primary}
+                secondary={e.secondary}
+                equipment={e.equipmentId}
+                size={42}
+              />
+            ))}
+            {extra > 0 && <Text style={styles.muted}>+{extra}</Text>}
+          </View>
         </View>
-      </View>
-      <View style={styles.bodies}>
-        <BodyMap view="front" height={108} {...day.muscles} />
-        <BodyMap view="back" height={108} {...day.muscles} />
-      </View>
-    </Card>
+        <View style={styles.bodies}>
+          <BodyMap view="front" height={108} {...day.muscles} />
+          <BodyMap view="back" height={108} {...day.muscles} />
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 

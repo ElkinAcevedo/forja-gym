@@ -182,3 +182,15 @@ export function getRoutinesOverview(db: AppDatabase): RoutinesOverview {
     others: listRoutines(db).filter((r) => !r.isActive),
   };
 }
+
+/** Nombre por defecto al convertir un día de descanso en día de entrenamiento. */
+export const DEFAULT_DAY_NAME = 'Entrenamiento';
+
+/** Cambia el nombre de un día de la rutina; `null` lo convierte en día de descanso. */
+export function setDayName(db: AppDatabase, routineDayId: string, name: string | null, now: Date) {
+  const { routineDay } = schema;
+  db.update(routineDay)
+    .set({ name: name?.trim() || null, updatedAt: now.toISOString() })
+    .where(eq(routineDay.id, routineDayId))
+    .run();
+}
