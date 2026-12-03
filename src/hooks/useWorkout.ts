@@ -151,15 +151,17 @@ export function useWorkout(chosenDayId: string | undefined) {
               i === index ? { ...d, savedSetId: result.setId } : d,
             ),
           },
-          // Un récord sube el "Récord" de la ficha en el momento.
-          plan: result.isPr
-            ? {
-                ...s.plan,
-                exercises: s.plan.exercises.map((e) =>
+          plan: {
+            ...s.plan,
+            // La sesión nace con la primera serie: sin esto el reloj de arriba nunca arranca.
+            session: s.plan.session ?? { id: result.sessionId, startedAt: now.toISOString() },
+            // Un récord sube el "Récord" de la ficha en el momento.
+            exercises: result.isPr
+              ? s.plan.exercises.map((e) =>
                   e.card.id === exerciseId ? { ...e, bestWeightKg: set.values.weightKg } : e,
-                ),
-              }
-            : s.plan,
+                )
+              : s.plan.exercises,
+          },
         },
     );
     if (exercise) {
