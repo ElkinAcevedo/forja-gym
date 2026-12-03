@@ -118,6 +118,22 @@ export function addSetCopy(sets: readonly DraftSet[], tracking: TrackingMode): D
   return [...sets, { values, savedSetId: null }];
 }
 
+/**
+ * Campo que impide confirmar una serie: el primero que sigue en 0, o null si está completa.
+ * En los ejercicios de peso corporal el peso puede quedar en 0 (sin lastre).
+ */
+export function missingField(
+  values: SetValues,
+  tracking: TrackingMode,
+  bodyweight: boolean,
+): FieldSpec | null {
+  return (
+    fieldsFor(tracking).find(
+      (spec) => !(bodyweight && spec.field === 'weightKg') && !values[spec.field],
+    ) ?? null
+  );
+}
+
 /** Un ejercicio está hecho cuando todas sus series están confirmadas. */
 export const isExerciseDone = (sets: readonly DraftSet[]) =>
   sets.length > 0 && sets.every((s) => s.savedSetId !== null);

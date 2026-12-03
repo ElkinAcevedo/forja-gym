@@ -20,7 +20,7 @@ type Props = {
   unit?: string;
   /** Nombre para lectores de pantalla, p. ej. "Peso". */
   label: string;
-  /** Serie confirmada: se tiñe de lima. */
+  /** Serie confirmada: se tiñe de lima y no se edita (para cambiarla, se desmarca ✓). */
   done?: boolean;
 };
 
@@ -56,6 +56,13 @@ export function Stepper({
     });
   };
 
+  // Cada tecla aplica el valor: así un ✓ tocado con el teclado aún abierto guarda lo escrito.
+  const typeDraft = (text: string) => {
+    setDraft(text);
+    const typed = parseInput(text, min, max, precision);
+    if (typed !== null) onChange(typed);
+  };
+
   const commitDraft = () => {
     const typed = draft === null ? null : parseInput(draft, min, max, precision);
     if (typed !== null) onChange(typed);
@@ -72,6 +79,7 @@ export function Stepper({
         onTap={() => onChange(change(value, -step))}
         onHold={() => startHold(-step)}
         onRelease={hold.stop}
+        disabled={done}
       />
 
       <View style={styles.center}>
@@ -79,7 +87,8 @@ export function Stepper({
           accessibilityLabel={label}
           value={draft ?? String(value)}
           onFocus={() => setDraft(String(value))}
-          onChangeText={setDraft}
+          onChangeText={typeDraft}
+          editable={!done}
           onBlur={commitDraft}
           onSubmitEditing={commitDraft}
           keyboardType={precision < 1 ? 'decimal-pad' : 'number-pad'}
@@ -97,6 +106,7 @@ export function Stepper({
         onTap={() => onChange(change(value, step))}
         onHold={() => startHold(step)}
         onRelease={hold.stop}
+        disabled={done}
       />
     </View>
   );
@@ -108,9 +118,17 @@ type StepButtonProps = {
   onTap: () => void;
   onHold: () => void;
   onRelease: () => void;
+  disabled?: boolean;
 };
 
-function StepButton({ sign, accessibilityLabel, onTap, onHold, onRelease }: StepButtonProps) {
+function StepButton({
+  sign,
+  accessibilityLabel,
+  onTap,
+  onHold,
+  onRelease,
+  disabled,
+}: StepButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -119,6 +137,7 @@ function StepButton({ sign, accessibilityLabel, onTap, onHold, onRelease }: Step
       onLongPress={onHold}
       delayLongPress={HOLD_DELAY_MS}
       onPressOut={onRelease}
+      disabled={disabled}
       hitSlop={6}
       style={styles.button}>
       {({ pressed }) => <Text style={[styles.sign, pressed && styles.signPressed]}>{sign}</Text>}

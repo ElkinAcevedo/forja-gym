@@ -8,6 +8,7 @@ import {
   addSetCopy,
   buildDraftSets,
   isExerciseDone,
+  missingField,
   type DraftSet,
   type SetField,
 } from '@/domain/workout';
@@ -16,9 +17,12 @@ import {
   finishSession,
   getWorkoutExercise,
   getWorkoutPlan,
+  removeSet,
   saveSet,
   type WorkoutPlan,
 } from '@/services/session';
+
+import { addExerciseToDay, removeExerciseFromDay } from '@/services/routines';
 
 import { useRestTimer } from './useRestTimer';
 
@@ -100,8 +104,11 @@ export function useWorkout(chosenDayId: string | undefined) {
       ),
     );
 
-  /** Confirma o desmarca una serie. Devuelve si la serie confirmada es un récord. */
-  const toggleSet = (exerciseId: string, index: number): { isPr: boolean } => {
+  /**
+   * Confirma o desmarca una serie. Devuelve si la serie confirmada es un récord o, si no se
+   * pudo confirmar, qué campo sigue en 0.
+   */
+  const toggleSet = (exerciseId: string, index: number): { isPr: boolean; missing?: string } => {
     if (!state) return { isPr: false };
     const set = state.drafts[exerciseId][index];
     const now = new Date();
@@ -112,6 +119,13 @@ export function useWorkout(chosenDayId: string | undefined) {
         sets.map((s, i) => (i === index ? { ...s, savedSetId: null } : s)),
       );
       return { isPr: false };
+    }
+
+    const exercise = state.plan.exercises.find((e) => e.card.id === exerciseId);
+    if (exercise) {
+      const { tracking, equipmentId } = exercise.card;
+      const missing = missingField(set.values, tracking, equipmentId === 'corporal');
+      if (missing) return { isPr: false, missing: missing.label };
     }
 
     const result = saveSet(
@@ -137,18 +151,19 @@ export function useWorkout(chosenDayId: string | undefined) {
               i === index ? { ...d, savedSetId: result.setId } : d,
             ),
           },
-          // Un récord sube el "Récord" de la ficha en el momento.
-          plan: result.isPr
-            ? {
-                ...s.plan,
-                exercises: s.plan.exercises.map((e) =>
+          plan: {
+            ...s.plan,
+            // La sesión nace con la primera serie: sin esto el reloj de arriba nunca arranca.
+            session: s.plan.session ?? { id: result.sessionId, startedAt: now.toISOString() },
+            // Un récord sube el "Récord" de la ficha en el momento.
+            exercises: result.isPr
+              ? s.plan.exercises.map((e) =>
                   e.card.id === exerciseId ? { ...e, bestWeightKg: set.values.weightKg } : e,
-                ),
-              }
-            : s.plan,
+                )
+              : s.plan.exercises,
+          },
         },
     );
-    const exercise = state.plan.exercises.find((e) => e.card.id === exerciseId);
     if (exercise) {
       restTimer.start({
         id: exerciseId,
@@ -194,11 +209,26 @@ export function useWorkout(chosenDayId: string | undefined) {
   const addSet = (exerciseId: string, tracking: Parameters<typeof addSetCopy>[1]) =>
     updateSets(exerciseId, (sets) => addSetCopy(sets, tracking));
 
+  /** Quita una serie de la lista y, si estaba guardada, de la sesión. */
+  const deleteDraftSet = (exerciseId: string, index: number) => {
+    if (state?.sessionId) removeSet(db, state.sessionId, exerciseId, index, new Date());
+    updateSets(exerciseId, (sets) => sets.filter((_, i) => i !== index));
+  };
+
   /** Termina el entrenamiento (si llegó a empezar) y deja la pantalla lista para otro. */
   const finish = () => {
     if (state?.sessionId) finishSession(db, state.sessionId, new Date());
     restTimer.skip();
     setState(loadState(undefined));
+  };
+
+  /** Ajusta el día entrenado a lo que se hizo: quita o añade un ejercicio (desde el resumen). */
+  const adjustRoutine = (exerciseId: string, change: 'remove' | 'add') => {
+    const dayId = state?.plan.finished?.routineDayId;
+    if (!dayId) return;
+    if (change === 'remove') removeExerciseFromDay(db, dayId, exerciseId, new Date());
+    else addExerciseToDay(db, dayId, exerciseId, new Date(), newId);
+    setState(loadState(chosenDayId));
   };
 
   return {
@@ -213,6 +243,8 @@ export function useWorkout(chosenDayId: string | undefined) {
     changeValue,
     toggleSet,
     addSet,
+    deleteDraftSet,
     finish,
+    adjustRoutine,
   };
 }

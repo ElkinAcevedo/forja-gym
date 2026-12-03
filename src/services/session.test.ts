@@ -2,8 +2,16 @@ import { ensureStarterData } from '@/db/starter';
 import { createTestDatabase, sequentialIds, type TestDatabase } from '@/db/testing';
 import type { SetValues } from '@/domain/workout';
 
+import { addExerciseToDay, removeExerciseFromDay } from './routines';
 import { clearRestPreference, getRestPreference, saveRestPreference } from './preferences';
-import { deleteSet, finishSession, getWorkoutExercise, getWorkoutPlan, saveSet } from './session';
+import {
+  deleteSet,
+  finishSession,
+  getWorkoutExercise,
+  getWorkoutPlan,
+  removeSet,
+  saveSet,
+} from './session';
 
 const MONDAY = new Date('2026-11-23T17:00:00.000Z'); // lunes: Push
 const THURSDAY = new Date('2026-11-26T17:00:00.000Z'); // jueves: descanso
@@ -55,9 +63,9 @@ describe('servicio de sesión', () => {
     ]);
     expect(plan.exercises[0].scheme).toEqual({ sets: 4, repMin: 6, repMax: 8 });
     expect(plan.settings).toEqual({ autofill: true, incrementKg: 2.5, unit: 'kg' });
-    // Banca es compuesto: 90 s del perfil + 60 s. Las elevaciones laterales, 90 s.
-    expect(plan.exercises[0].restSeconds).toBe(150);
-    expect(plan.exercises[3].restSeconds).toBe(90);
+    // El descanso recomendado de cada ejercicio viene del catálogo.
+    expect(plan.exercises[0].restSeconds).toBe(180); // banca
+    expect(plan.exercises[3].restSeconds).toBe(60); // elevaciones laterales
   });
 
   it('un día de descanso no propone ejercicios, pero deja elegir otro día de la rutina', () => {
@@ -101,10 +109,68 @@ describe('servicio de sesión', () => {
     expect(logBench(kg(82.5, 6), NEXT_MONDAY).isPr).toBe(true);
   });
 
+  it('al terminar, el plan trae el resumen de hoy y al día siguiente ya no', () => {
+    const { sessionId } = logBench(kg(80, 8), MONDAY, 0);
+    logBench(kg(85, 6), MONDAY, 1);
+    const end = new Date(MONDAY.getTime() + 45 * 60 * 1000);
+    expect(getWorkoutPlan(db, MONDAY).finished).toBeNull(); // aún en curso
+    finishSession(db, sessionId, end);
+
+    expect(getWorkoutPlan(db, end).finished).toMatchObject({
+      dayName: 'Push',
+      durationS: 45 * 60,
+      exercises: [{ card: { id: 'banca' }, sets: [kg(80, 8), kg(85, 6)] }],
+      setCount: 2,
+      volumeKg: 80 * 8 + 85 * 6,
+    });
+    expect(getWorkoutPlan(db, NEXT_MONDAY).finished).toBeNull();
+  });
+
+  it('el resumen propone ajustar la rutina a lo que se hizo, y el ajuste se aplica', () => {
+    const plan = getWorkoutPlan(db, MONDAY);
+    const { sessionId } = logBench(kg(80, 8), MONDAY);
+    saveSet(
+      db,
+      {
+        sessionId,
+        routineDayId: plan.day!.id,
+        exerciseId: 'dominadas',
+        position: 0,
+        values: kg(0, 8),
+      },
+      MONDAY,
+      newId,
+    );
+    finishSession(db, sessionId, MONDAY);
+
+    const done = getWorkoutPlan(db, MONDAY).finished!;
+    const skipped = plan.exercises.map((e) => e.card.id).filter((id) => id !== 'banca');
+    expect(done.skipped.map((c) => c.id)).toEqual(skipped);
+    expect(done.added.map((c) => c.id)).toEqual(['dominadas']);
+
+    removeExerciseFromDay(db, done.routineDayId!, skipped[0], MONDAY);
+    addExerciseToDay(db, done.routineDayId!, 'dominadas', MONDAY, newId);
+    const next = getWorkoutPlan(db, NEXT_MONDAY).exercises.map((e) => e.card.id);
+    expect(next).not.toContain(skipped[0]);
+    expect(next.at(-1)).toBe('dominadas');
+  });
+
   it('desmarcar una serie la quita de la sesión', () => {
     const { setId } = logBench(kg(80, 8), MONDAY);
     deleteSet(db, setId, MONDAY);
     expect(getWorkoutPlan(db, MONDAY).exercises[0].savedSets).toEqual([]);
+  });
+
+  it('eliminar una serie sube una posición las siguientes', () => {
+    const { sessionId } = logBench(kg(80, 8), MONDAY, 0);
+    logBench(kg(82.5, 7), MONDAY, 1);
+    logBench(kg(85, 6), MONDAY, 2);
+    removeSet(db, sessionId, 'banca', 1, MONDAY);
+    const saved = getWorkoutPlan(db, MONDAY).exercises[0].savedSets;
+    expect(saved.map((s) => [s.position, s.values.weightKg])).toEqual([
+      [0, 80],
+      [1, 85],
+    ]);
   });
 
   it('una sesión olvidada abierta más de 12 horas se cierra sola', () => {
@@ -124,8 +190,8 @@ describe('servicio de sesión', () => {
     saveRestPreference(db, 'banca', 15, MONDAY);
     clearRestPreference(db, 'banca', MONDAY);
     const [bench] = getWorkoutPlan(db, MONDAY).exercises;
-    expect(bench.restSeconds).toBe(150);
-    expect(bench.autoRestSeconds).toBe(150);
+    expect(bench.restSeconds).toBe(180);
+    expect(bench.autoRestSeconds).toBe(180);
 
     saveRestPreference(db, 'banca', 120, MONDAY); // se puede volver a elegir después
     expect(getWorkoutPlan(db, MONDAY).exercises[0].restSeconds).toBe(120);
@@ -137,7 +203,7 @@ describe('servicio de sesión', () => {
 
     const bench = getWorkoutExercise(db, 'banca', null);
     expect(bench.lastSession).toEqual([kg(80, 8)]);
-    expect(bench.restSeconds).toBe(150);
+    expect(bench.restSeconds).toBe(180);
     expect(bench.savedSets).toEqual([]);
   });
 

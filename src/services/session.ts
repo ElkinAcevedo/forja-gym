@@ -5,14 +5,13 @@
  * Cada serie se guarda en el momento en que se confirma con ✓: si la app se cierra a mitad
  * del entrenamiento no se pierde nada y la sesión se retoma al volver.
  */
-import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import * as schema from '@/db/schema';
 import type { AppDatabase, IdGenerator } from '@/db/types';
 import { weekdayIndex } from '@/domain/dates';
 import type { WeightUnit } from '@/domain/enums';
 import { isNewRecord } from '@/domain/records';
-import { restSecondsFor } from '@/domain/rest';
 import { suggestedScheme, type RepScheme } from '@/domain/training';
 import { isSessionStale, type SetValues } from '@/domain/workout';
 
@@ -46,6 +45,24 @@ export type WorkoutPlan = {
   trainableDays: { id: string; name: string }[];
   exercises: WorkoutExercise[];
   settings: { autofill: boolean; incrementKg: number; unit: WeightUnit };
+  /** Último entrenamiento terminado hoy, si no hay uno en curso: se muestra su resumen. */
+  finished: FinishedWorkout | null;
+};
+
+/** Resumen de un entrenamiento terminado. */
+export type FinishedWorkout = {
+  dayName: string | null;
+  durationS: number;
+  exercises: { card: ExerciseCard; sets: SetValues[] }[];
+  setCount: number;
+  /** Suma de peso × reps, en kg. */
+  volumeKg: number;
+  records: number;
+  /** Día de la rutina entrenado; nulo = entrenamiento libre. */
+  routineDayId: string | null;
+  /** Ejercicios del día sin ninguna serie y los hechos fuera de él: para ajustar la rutina. */
+  skipped: ExerciseCard[];
+  added: ExerciseCard[];
 };
 
 const valuesOf = (row: typeof schema.setLog.$inferSelect): SetValues => ({
@@ -137,12 +154,8 @@ function buildWorkoutExercise(
   return {
     card,
     scheme: suggestedScheme(rules, profile.goal, card.isCompound),
-    restSeconds: restSecondsFor(
-      profile.restSeconds,
-      card.isCompound,
-      restPreferences.get(card.id) ?? null,
-    ),
-    autoRestSeconds: restSecondsFor(profile.restSeconds, card.isCompound, null),
+    restSeconds: restPreferences.get(card.id) ?? card.restSeconds,
+    autoRestSeconds: card.restSeconds,
     lastSession: getLastSessionSets(db, card.id, sessionId),
     bestWeightKg: getBestWeight(db, card.id),
     savedSets: [...savedRows]
@@ -160,6 +173,66 @@ export function getWorkoutExercise(
   const [card] = getExerciseCards(db, [exerciseId]);
   if (!card) throw new Error(`Ejercicio no encontrado: ${exerciseId}`);
   return buildWorkoutExercise(db, card, buildContext(db, sessionId), []);
+}
+
+/** El último entrenamiento terminado hoy (con alguna serie), o null. */
+export function getFinishedToday(db: AppDatabase, now: Date): FinishedWorkout | null {
+  const { workoutSession, setLog, routineDay } = schema;
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const session = db
+    .select({
+      id: workoutSession.id,
+      startedAt: workoutSession.startedAt,
+      endedAt: workoutSession.endedAt,
+      routineDayId: workoutSession.routineDayId,
+      dayName: routineDay.name,
+    })
+    .from(workoutSession)
+    .leftJoin(routineDay, eq(routineDay.id, workoutSession.routineDayId))
+    .where(
+      and(
+        isNotNull(workoutSession.endedAt),
+        isNull(workoutSession.deletedAt),
+        gte(workoutSession.startedAt, midnight.toISOString()),
+      ),
+    )
+    .orderBy(desc(workoutSession.startedAt))
+    .get();
+  if (!session?.endedAt) return null;
+
+  const sets = db
+    .select()
+    .from(setLog)
+    .where(and(eq(setLog.sessionId, session.id), isNull(setLog.deletedAt)))
+    .orderBy(asc(setLog.completedAt))
+    .all();
+  if (sets.length === 0) return null;
+
+  const doneIds = [...new Set(sets.map((s) => s.exerciseId))];
+  const cards = getExerciseCards(db, doneIds);
+  const dayIds = session.routineDayId
+    ? (getActiveRoutine(db)?.days.find((d) => d.id === session.routineDayId)?.exerciseIds ?? [])
+    : [];
+  return {
+    dayName: session.dayName,
+    durationS: (Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 1000,
+    exercises: cards.map((card) => ({
+      card,
+      sets: sets
+        .filter((s) => s.exerciseId === card.id)
+        .sort((a, b) => a.position - b.position)
+        .map(valuesOf),
+    })),
+    setCount: sets.length,
+    volumeKg: sets.reduce((sum, s) => sum + (s.weightKg ?? 0) * (s.reps ?? 0), 0),
+    records: sets.filter((s) => s.isPr).length,
+    routineDayId: session.routineDayId,
+    skipped: getExerciseCards(
+      db,
+      dayIds.filter((id) => !doneIds.includes(id)),
+    ),
+    added: session.routineDayId ? cards.filter((c) => !dayIds.includes(c.id)) : [],
+  };
 }
 
 /**
@@ -211,6 +284,7 @@ export function getWorkoutPlan(db: AppDatabase, now: Date, chosenDayId?: string)
       incrementKg: profile.incrementKg,
       unit: profile.unit,
     },
+    finished: session ? null : getFinishedToday(db, now),
   };
 }
 
@@ -268,6 +342,36 @@ export function deleteSet(db: AppDatabase, setId: string, now: Date) {
     .set({ deletedAt: at, updatedAt: at })
     .where(eq(schema.setLog.id, setId))
     .run();
+}
+
+/**
+ * Elimina la serie `position` de un ejercicio en la sesión (si estaba guardada) y sube una
+ * posición las siguientes: las posiciones casan cada serie con la de la última sesión.
+ */
+export function removeSet(
+  db: AppDatabase,
+  sessionId: string,
+  exerciseId: string,
+  position: number,
+  now: Date,
+) {
+  const at = now.toISOString();
+  const { setLog } = schema;
+  const sameExercise = and(
+    eq(setLog.sessionId, sessionId),
+    eq(setLog.exerciseId, exerciseId),
+    isNull(setLog.deletedAt),
+  );
+  db.transaction((tx) => {
+    tx.update(setLog)
+      .set({ deletedAt: at, updatedAt: at })
+      .where(and(sameExercise, eq(setLog.position, position)))
+      .run();
+    tx.update(setLog)
+      .set({ position: sql`${setLog.position} - 1`, updatedAt: at })
+      .where(and(sameExercise, gt(setLog.position, position)))
+      .run();
+  });
 }
 
 /** Da por terminado el entrenamiento. */

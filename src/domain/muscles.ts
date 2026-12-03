@@ -17,3 +17,50 @@ export function combineMuscles<Id extends string>(
   const secondary = new Set(exercises.flatMap((e) => e.secondary).filter((m) => !primary.has(m)));
   return { primary: [...primary], secondary: [...secondary] };
 }
+
+export type MuscleLevel = 'alta' | 'media' | 'baja';
+
+export type MuscleLoad<Id extends string = string> = {
+  muscle: Id;
+  /** Series efectivas: las de ejercicios donde es principal cuentan 1, donde es apoyo, 0.5. */
+  sets: number;
+  level: MuscleLevel;
+  /** Ejercicios que lo trabajan como principal y como apoyo. */
+  primaryIn: string[];
+  supportIn: string[];
+};
+
+/** Series efectivas desde las que un músculo se considera de intensidad media / alta. */
+const MEDIUM_FROM = 4;
+const HIGH_FROM = 8;
+
+export const levelOf = (sets: number): MuscleLevel =>
+  sets >= HIGH_FROM ? 'alta' : sets >= MEDIUM_FROM ? 'media' : 'baja';
+
+/** Qué músculos se trabajaron y con qué intensidad, del más al menos cargado. */
+export function muscleLoads<Id extends string>(
+  work: readonly (MuscleSet<Id> & { name: string; sets: number })[],
+): MuscleLoad<Id>[] {
+  const loads = new Map<Id, MuscleLoad<Id>>();
+  const entry = (muscle: Id) => {
+    let load = loads.get(muscle);
+    if (!load)
+      loads.set(muscle, (load = { muscle, sets: 0, level: 'baja', primaryIn: [], supportIn: [] }));
+    return load;
+  };
+  for (const { name, primary, secondary, sets } of work) {
+    for (const m of primary) {
+      const load = entry(m);
+      load.sets += sets;
+      load.primaryIn.push(name);
+    }
+    for (const m of secondary.filter((m) => !primary.includes(m))) {
+      const load = entry(m);
+      load.sets += sets / 2;
+      load.supportIn.push(name);
+    }
+  }
+  return [...loads.values()]
+    .map((l) => ({ ...l, level: levelOf(l.sets) }))
+    .sort((a, b) => b.sets - a.sets);
+}
