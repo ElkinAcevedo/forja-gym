@@ -30,6 +30,7 @@ import { color, font, space } from '@/theme';
 const WEIGHT_HINT: Partial<Record<string, string>> = {
   mancuernas: 'Peso de una mancuerna',
   barra: 'Peso total, con la barra',
+  corporal: 'Lastre extra (opcional): déjalo en 0 si no usas peso',
 };
 
 const THUMB_SIZE = 74;

@@ -47,6 +47,8 @@ describe('filterExercises', () => {
     ['pull over', 'pullover'],
     ['peck deck invertido', 'peckinvertido'],
     ['lower back', 'hiperextensiones'],
+    ['elevacion de tronco', 'hiperextensiones'],
+    ['elevacion de tronco', 'crunchdeclinado'],
     ['remo polea', 'remocerrado'],
   ])('buscar "%s" encuentra %s', (query, id) => {
     expect(ids(filter({ query }).main)).toContain(id);
