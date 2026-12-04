@@ -50,9 +50,7 @@ export default function HomeScreen() {
         <SectionHeader title="Hoy" />
         {data.done ? (
           <>
-            <Text style={styles.muted}>
-              {data.done.dayName ?? 'Entrenamiento libre'} · hecho 💪
-            </Text>
+            <Text style={styles.muted}>{data.done.dayName ?? 'Entrenamiento libre'} · hecho</Text>
             <View style={styles.stats}>
               <StatTile label="Duración" value={formatClock(data.done.durationS)} compact />
               <StatTile label="Series" value={String(data.done.setCount)} compact />

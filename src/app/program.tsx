@@ -4,14 +4,16 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BodyMap } from '@/components/body/BodyMap';
+import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
-import { ExerciseThumb } from '@/components/ExerciseThumb';
 import { MuscleChips } from '@/components/MuscleChips';
+import { ExerciseRow } from '@/components/routines/ExerciseRow';
+import { ProgramBadge } from '@/components/routines/ProgramBadge';
 import { SectionHeader } from '@/components/SectionHeader';
 import { db } from '@/db/client';
 import { getProgram } from '@/services/programs';
-import { color, font, space } from '@/theme';
+import { color, font, radius, space } from '@/theme';
 
 /** Detalle de una rutina popular: qué se hace cada día, consejos y de dónde sale. */
 export default function ProgramScreen() {
@@ -30,64 +32,78 @@ export default function ProgramScreen() {
           <Text style={styles.back}>‹</Text>
         </Pressable>
 
-        <Text style={styles.title}>{program.name}</Text>
-        <View style={styles.chips}>
-          <Chip label={`📅 ${program.daysLabel}`} />
-          <Chip label={`📈 ${program.level}`} />
-        </View>
-        <Text style={styles.body}>{program.description}</Text>
+        <Card hero style={styles.hero}>
+          <View style={styles.heroTop}>
+            <ProgramBadge abbr={program.abbr} size={64} />
+            <View style={styles.fill}>
+              <Text style={styles.overline}>{program.tag.toUpperCase()}</Text>
+              <Text style={styles.title}>{program.name}</Text>
+            </View>
+          </View>
+          <View style={styles.chips}>
+            <Chip label={program.daysLabel} />
+          </View>
+          <Text style={styles.muted}>{program.level}</Text>
+          <Text style={styles.body}>{program.description}</Text>
+          <Button
+            title={`Armar mi ${program.abbr}`}
+            onPress={() => router.push({ pathname: '/assistant', params: { program: program.id } })}
+          />
+        </Card>
 
         <SectionHeader title="Qué se hace cada día" />
         {program.days.map((day, i) => (
           <Card key={day.name} style={styles.day}>
-            <View style={styles.dayTop}>
+            <View style={styles.dayHead}>
+              <View style={styles.number}>
+                <Text style={styles.numberText}>{i + 1}</Text>
+              </View>
+              <Text style={styles.dayName}>{day.name}</Text>
+              <Text style={styles.muted}>{day.exercises.length} ejercicios</Text>
+            </View>
+            <View style={styles.dayMuscles}>
               <View style={styles.fill}>
-                <Text style={styles.muted}>Día {i + 1}</Text>
-                <Text style={styles.dayName}>{day.name}</Text>
-                <MuscleChips {...day.muscles} />
+                <MuscleChips primary={day.muscles.primary} secondary={[]} />
               </View>
               <View style={styles.bodies}>
-                <BodyMap view="front" height={120} {...day.muscles} />
-                <BodyMap view="back" height={120} {...day.muscles} />
+                <BodyMap view="front" height={110} {...day.muscles} />
+                <BodyMap view="back" height={110} {...day.muscles} />
               </View>
             </View>
+            <View style={styles.divider} />
             {day.exercises.map((e) => (
-              <View key={e.id} style={styles.exerciseRow}>
-                <ExerciseThumb
-                  primary={e.primary}
-                  secondary={e.secondary}
-                  equipment={e.equipmentId}
-                  size={52}
-                />
-                <Text style={styles.exerciseName}>{e.name}</Text>
-              </View>
+              <ExerciseRow key={e.id} exercise={e} />
             ))}
           </Card>
         ))}
 
-        <Card style={styles.note}>
-          <Text style={styles.noteTitle}>Consejos</Text>
+        <SectionHeader title="Consejos" />
+        <Card>
           <Text style={styles.body}>{program.tips}</Text>
         </Card>
+
         {program.notes !== '' && (
-          <Card style={styles.note}>
-            <Text style={styles.noteTitle}>Cambios respecto a la fuente</Text>
-            <Text style={styles.body}>{program.notes}</Text>
-          </Card>
+          <>
+            <SectionHeader title="Cambios respecto a la fuente" />
+            <Card>
+              <Text style={styles.muted}>{program.notes}</Text>
+            </Card>
+          </>
         )}
 
-        <Card style={styles.note}>
-          <Text style={styles.noteTitle}>Fuente</Text>
-          <Text style={styles.body}>
-            {program.source.name} · {program.source.author}
-          </Text>
-          <Pressable
-            onPress={() => Linking.openURL(program.source.url)}
-            accessibilityRole="link"
-            accessibilityLabel={`Abrir la fuente: ${program.source.name}`}>
-            <Text style={styles.link}>{program.source.url}</Text>
-          </Pressable>
-        </Card>
+        <SectionHeader title="Fuente" />
+        <Pressable
+          onPress={() => Linking.openURL(program.source.url)}
+          accessibilityRole="link"
+          accessibilityLabel={`Abrir la fuente: ${program.source.name}`}>
+          <Card style={styles.source}>
+            <View style={styles.fill}>
+              <Text style={styles.sourceName}>{program.source.name}</Text>
+              <Text style={styles.muted}>{program.source.author}</Text>
+            </View>
+            <Text style={styles.open}>Abrir</Text>
+          </Card>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -97,18 +113,30 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   content: { padding: space.screen, gap: space.gap, paddingBottom: space.screen * 2 },
   back: { color: color.text, fontSize: 34, lineHeight: 34 },
-  title: { color: color.text, fontSize: font.title, fontWeight: '800', letterSpacing: -0.5 },
-  chips: { gap: space.xs + 2 },
-  body: { color: color.text, fontSize: font.body, lineHeight: 22 },
-  muted: { color: color.textMuted, fontSize: font.caption },
-  fill: { flex: 1, gap: space.xs + 2 },
+  hero: { gap: space.md },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  fill: { flex: 1, gap: 2 },
+  overline: { color: color.accent, fontSize: font.tiny, fontWeight: '700', letterSpacing: 1.1 },
+  title: { color: color.text, fontSize: font.display, fontWeight: '800', letterSpacing: -0.5 },
+  chips: { flexDirection: 'row' },
+  body: { color: color.text, fontSize: font.label, lineHeight: 21 },
+  muted: { color: color.textMuted, fontSize: font.caption, lineHeight: 17 },
   day: { gap: space.md },
-  dayTop: { flexDirection: 'row', gap: space.sm },
-  dayName: { color: color.text, fontSize: font.display, fontWeight: '800' },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  number: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: color.accentSoft,
+  },
+  numberText: { color: color.accent, fontWeight: '800' },
+  dayName: { flex: 1, color: color.text, fontSize: font.heading, fontWeight: '800' },
+  dayMuscles: { flexDirection: 'row', gap: space.sm },
   bodies: { flexDirection: 'row', gap: 2 },
-  exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  exerciseName: { flex: 1, color: color.text, fontWeight: '700' },
-  note: { gap: space.sm },
-  noteTitle: { color: color.text, fontWeight: '700' },
-  link: { color: color.accent, fontSize: font.caption },
+  divider: { height: 1, backgroundColor: color.line },
+  source: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sourceName: { color: color.text, fontWeight: '700' },
+  open: { color: color.accent, fontWeight: '700' },
 });

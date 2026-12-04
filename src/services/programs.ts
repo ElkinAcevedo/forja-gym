@@ -23,7 +23,7 @@ export type ProgramDetail = ProgramSummary & {
   tips: string;
   notes: string;
   source: { name: string; author: string; url: string };
-  days: Omit<RoutineDayDetail, 'id' | 'weekday'>[];
+  days: (Omit<RoutineDayDetail, 'id' | 'weekday' | 'name'> & { name: string })[];
 };
 
 /** Todas las rutinas populares, en el orden del catálogo. */
@@ -83,4 +83,9 @@ export function getProgram(db: AppDatabase, programId: string): ProgramDetail | 
       };
     }),
   };
+}
+
+/** Todas las rutinas populares completas, para pantallas que las muestran con sus días. */
+export function listProgramDetails(db: AppDatabase): ProgramDetail[] {
+  return listPrograms(db).flatMap((p) => getProgram(db, p.id) ?? []);
 }
