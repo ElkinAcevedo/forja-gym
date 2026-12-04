@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,6 +31,13 @@ const loadOverview = () => getRoutinesOverview(db);
 /** Pantalla Rutinas: la rutina activa día por día y las demás para activarlas. */
 export default function RoutinesScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('mine');
+  // Al crear una rutina con el asistente se vuelve aquí pidiendo "Mis rutinas".
+  const { tab: requestedTab, at } = useLocalSearchParams<{ tab?: string; at?: string }>();
+  const [seenAt, setSeenAt] = useState(at);
+  if (at !== seenAt) {
+    setSeenAt(at);
+    if (requestedTab === 'mine') setTab('mine');
+  }
   const [data, reload] = useFocusData(loadOverview);
   // El catálogo no cambia con la app abierta: se lee una vez, ya con la base lista.
   const [programs] = useState(() => listProgramDetails(db));

@@ -86,7 +86,12 @@ export default function AssistantScreen() {
       newId,
     );
     setConfirming(false);
-    router.back();
+    // A la rutina recién activada (Mis rutinas), no a la pantalla desde la que se abrió el asistente.
+    // `at` cambia cada vez: así Rutinas se entera aunque ya estuviera en esa pestaña.
+    router.dismissTo({
+      pathname: '/(tabs)/routines',
+      params: { tab: 'mine', at: String(Date.now()) },
+    });
   };
 
   const active = getActiveRoutine(db);
