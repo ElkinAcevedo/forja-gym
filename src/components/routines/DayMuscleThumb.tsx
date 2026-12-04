@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.thumbBg,
     borderRadius: radius.small,
     borderWidth: 1,
-    borderColor: color.line,
+    borderColor: color.heroBorder,
   },
   label: { color: color.textMuted, fontSize: font.tiny, textAlign: 'center', marginTop: 4 },
 });

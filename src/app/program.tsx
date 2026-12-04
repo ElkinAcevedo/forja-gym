@@ -7,6 +7,7 @@ import { BodyMap } from '@/components/body/BodyMap';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
+import { GradientCard } from '@/components/GradientCard';
 import { MuscleChips } from '@/components/MuscleChips';
 import { ExerciseRow } from '@/components/routines/ExerciseRow';
 import { ProgramBadge } from '@/components/routines/ProgramBadge';
@@ -32,7 +33,7 @@ export default function ProgramScreen() {
           <Text style={styles.back}>‹</Text>
         </Pressable>
 
-        <Card hero style={styles.hero}>
+        <GradientCard glow={0.32} style={styles.hero}>
           <View style={styles.heroTop}>
             <ProgramBadge abbr={program.abbr} size={64} />
             <View style={styles.fill}>
@@ -41,7 +42,7 @@ export default function ProgramScreen() {
             </View>
           </View>
           <View style={styles.chips}>
-            <Chip label={program.daysLabel} />
+            <Chip label={program.daysLabel} variant="primaryMuscle" />
           </View>
           <Text style={styles.muted}>{program.level}</Text>
           <Text style={styles.body}>{program.description}</Text>
@@ -49,11 +50,11 @@ export default function ProgramScreen() {
             title={`Armar mi ${program.abbr}`}
             onPress={() => router.push({ pathname: '/assistant', params: { program: program.id } })}
           />
-        </Card>
+        </GradientCard>
 
         <SectionHeader title="Qué se hace cada día" />
         {program.days.map((day, i) => (
-          <Card key={day.name} style={styles.day}>
+          <GradientCard key={day.name} glow={0.12} style={styles.day}>
             <View style={styles.dayHead}>
               <View style={styles.number}>
                 <Text style={styles.numberText}>{i + 1}</Text>
@@ -74,7 +75,7 @@ export default function ProgramScreen() {
             {day.exercises.map((e) => (
               <ExerciseRow key={e.id} exercise={e} />
             ))}
-          </Card>
+          </GradientCard>
         ))}
 
         <SectionHeader title="Consejos" />
@@ -129,9 +130,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
-    backgroundColor: color.accentSoft,
+    backgroundColor: color.accent,
   },
-  numberText: { color: color.accent, fontWeight: '800' },
+  numberText: { color: color.bg, fontWeight: '800' },
   dayName: { flex: 1, color: color.text, fontSize: font.heading, fontWeight: '800' },
   dayMuscles: { flexDirection: 'row', gap: space.sm },
   bodies: { flexDirection: 'row', gap: 2 },

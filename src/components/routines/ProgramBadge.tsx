@@ -19,9 +19,9 @@ const styles = StyleSheet.create({
   box: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: color.accentSoft,
+    backgroundColor: color.accent,
     borderRadius: radius.control,
     paddingHorizontal: 4,
   },
-  text: { color: color.accent, fontWeight: '800', letterSpacing: -0.3 },
+  text: { color: color.bg, fontWeight: '800', letterSpacing: -0.3 },
 });

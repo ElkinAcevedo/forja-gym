@@ -21,7 +21,11 @@ describe('asistente de rutinas', () => {
   });
 
   it('cada configuración trae su semana y la frecuencia por grupo muscular', () => {
-    const [monWedFri, tueThuSat] = getAssistantOptions(db, 'ppl', 3);
+    const [monWedFri, ...others] = getAssistantOptions(db, 'ppl', 3);
+    // Los dos horarios de la fuente tienen las mismas sesiones: se ofrece una sola rutina.
+    expect(others).toEqual([]);
+    expect(monWedFri.sessions).toEqual(['Push', 'Pull', 'Legs']);
+    expect(monWedFri.weekdays).toEqual([0, 2, 4]);
     expect(monWedFri.week.map((d) => d.name)).toEqual([
       'Push',
       null,
@@ -31,7 +35,6 @@ describe('asistente de rutinas', () => {
       null,
       null,
     ]);
-    expect(tueThuSat.week[0].name).toBeNull();
     // PPL con 3 días: el pecho se trabaja 1 vez por semana.
     expect(monWedFri.frequency.find((f) => f.group === 'Pecho')?.times).toBe(1);
 
@@ -58,7 +61,7 @@ describe('asistente de rutinas', () => {
 
     const active = getActiveRoutine(db);
     expect(active?.id).toBe(id);
-    expect(active?.name).toBe('Bro Split · Lunes a viernes');
+    expect(active?.name).toBe('Bro Split · 5 días');
     expect(active?.days.map((d) => d.name)).toEqual([
       'Pecho',
       'Espalda',
@@ -69,9 +72,29 @@ describe('asistente de rutinas', () => {
       null,
     ]);
     expect(active?.days[0].exerciseIds).toEqual(['banca', 'inclinado', 'crucesbaja']);
-    expect(listRoutines(db).map((r) => r.name)).toEqual([
-      'Bro Split · Lunes a viernes',
-      'Mi PPL + Upper',
+    expect(listRoutines(db).map((r) => r.name)).toEqual(['Bro Split · 5 días', 'Mi PPL + Upper']);
+  });
+
+  it('crea la rutina en los días que elige el usuario', () => {
+    createRoutineFromOption(
+      db,
+      { programId: 'bro', days: 4, position: 0, weekdays: [0, 1, 2, 4] },
+      new Date(),
+      (() => {
+        let n = 0;
+        return () => `otro-${++n}`;
+      })(),
+    );
+
+    // Lunes, martes y miércoles seguidos, jueves de descanso y viernes.
+    expect(getActiveRoutine(db)?.days.map((d) => d.name)).toEqual([
+      'Pecho y hombros',
+      'Espalda',
+      'Pierna',
+      null,
+      'Brazos y abdomen',
+      null,
+      null,
     ]);
   });
 });

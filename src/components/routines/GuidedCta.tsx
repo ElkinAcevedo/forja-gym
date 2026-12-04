@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
+import { GradientCard } from '@/components/GradientCard';
 import { StrokeIcon } from '@/components/icons/StrokeIcon';
 import { color, font, radius, space } from '@/theme';
 
@@ -17,10 +17,10 @@ const STEPS = ['Estilo', 'Días', 'Semana'];
 /** Invitación a crear una rutina con el asistente: explica los 3 pasos y tiene su propio botón. */
 export function GuidedCta({ onStart }: { onStart: () => void }) {
   return (
-    <Card hero style={styles.card}>
+    <GradientCard glow={0.32} style={styles.card}>
       <View style={styles.top}>
         <View style={styles.icon}>
-          <StrokeIcon shapes={SPARKS} size={26} color={color.accent} />
+          <StrokeIcon shapes={SPARKS} size={26} color={color.bg} />
         </View>
         <View style={styles.fill}>
           <Text style={styles.overline}>ASISTENTE</Text>
@@ -45,7 +45,7 @@ export function GuidedCta({ onStart }: { onStart: () => void }) {
       </View>
 
       <Button title="Empezar" onPress={onStart} />
-    </Card>
+    </GradientCard>
   );
 }
 
@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.control,
-    backgroundColor: color.accentSoft,
+    backgroundColor: color.accent,
   },
   fill: { flex: 1, gap: 2 },
   overline: { color: color.accent, fontSize: font.tiny, fontWeight: '700', letterSpacing: 1.1 },
