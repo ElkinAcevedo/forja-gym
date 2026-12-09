@@ -8,8 +8,8 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { CreateExerciseSheet } from '@/components/CreateExerciseSheet';
 import { ExercisePicker } from '@/components/ExercisePicker';
-import { ExerciseThumb } from '@/components/ExerciseThumb';
 import { MuscleChips } from '@/components/MuscleChips';
+import { ExerciseRow } from '@/components/routines/ExerciseRow';
 import { SectionHeader } from '@/components/SectionHeader';
 import { TextField } from '@/components/TextField';
 import { WeekStrip } from '@/components/WeekStrip';
@@ -113,23 +113,22 @@ export default function RoutineDayScreen() {
             <Card>
               {day.exercises.length === 0 && <Text style={styles.muted}>Sin ejercicios</Text>}
               {day.exercises.map((e) => (
-                <View key={e.id} style={styles.exerciseRow}>
-                  <ExerciseThumb
-                    primary={e.primary}
-                    secondary={e.secondary}
-                    equipment={e.equipmentId}
-                    size={58}
-                  />
-                  <Text style={styles.exerciseName}>{e.name}</Text>
-                  <Pressable
-                    onPress={() => edit(() => removeExerciseFromDay(db, day.id, e.id, new Date()))}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Quitar ${e.name}`}
-                    hitSlop={12}
-                    style={styles.remove}>
-                    <Text style={styles.removeMark}>✕</Text>
-                  </Pressable>
-                </View>
+                <ExerciseRow
+                  key={e.id}
+                  exercise={e}
+                  trailing={
+                    <Pressable
+                      onPress={() =>
+                        edit(() => removeExerciseFromDay(db, day.id, e.id, new Date()))
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`Quitar ${e.name}`}
+                      hitSlop={12}
+                      style={styles.remove}>
+                      <Text style={styles.removeMark}>✕</Text>
+                    </Pressable>
+                  }
+                />
               ))}
             </Card>
 
@@ -182,8 +181,6 @@ const styles = StyleSheet.create({
   muscles: { gap: space.md },
   bodies: { flexDirection: 'row', justifyContent: 'center', gap: space.lg },
   empty: { color: color.textMuted, textAlign: 'center', paddingVertical: space.screen },
-  exerciseRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 4 },
-  exerciseName: { flex: 1, color: color.text, fontWeight: '700' },
   remove: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   removeMark: { color: color.textMuted, fontSize: 18 },
 });

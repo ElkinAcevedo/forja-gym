@@ -4,6 +4,7 @@ import * as schema from '@/db/schema';
 import { MUSCLES, type MuscleId } from '@/db/seed/muscles';
 import type { AppDatabase, IdGenerator } from '@/db/types';
 import { combineMuscles, weeklyFrequency, type MuscleSet } from '@/domain/muscles';
+import { placeSessions, trainingWeekdays } from '@/domain/schedule';
 
 import { getExerciseCards } from './catalog';
 import { getProfile } from './profile';
@@ -14,6 +15,10 @@ export type AssistantOptionView = {
   position: number;
   name: string;
   explanation: string;
+  /** Nombres de las sesiones, en orden. */
+  sessions: string[];
+  /** Días (0 = lunes) en que la fuente coloca esas sesiones: la propuesta inicial. */
+  weekdays: number[];
   /** Lunes a domingo; `name` nulo = descanso. */
   week: { name: string | null }[];
   frequency: { group: string; times: number }[];
@@ -64,7 +69,16 @@ export function getAssistantOptions(
   programId: string,
   days: number,
 ): AssistantOptionView[] {
-  return readOptions(db, programId, days).map((option) => {
+  // Dos horarios con las mismas sesiones son la misma rutina: el horario se elige al final.
+  const seen = new Set<string>();
+  const distinct = readOptions(db, programId, days).filter((option) => {
+    const key = option.week.filter((id) => id !== 'rest').join(',');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  return distinct.map((option) => {
     const trained: MuscleSet<MuscleId>[] = [];
     const week = option.week.map((id) => {
       if (id === 'rest') return { name: null };
@@ -76,6 +90,8 @@ export function getAssistantOptions(
       position: option.position,
       name: option.name,
       explanation: option.explanation,
+      sessions: week.flatMap((d) => (d.name ? [d.name] : [])),
+      weekdays: trainingWeekdays(option.week),
       week,
       frequency: weeklyFrequency(trained, groupOf),
       source: { name: option.sourceName, author: option.sourceAuthor, url: option.sourceUrl },
@@ -89,7 +105,7 @@ export function getAssistantOptions(
  */
 export function createRoutineFromOption(
   db: AppDatabase,
-  choice: { programId: string; days: number; position: number },
+  choice: { programId: string; days: number; position: number; weekdays?: number[] },
   now: Date,
   newId: IdGenerator,
 ): string {
@@ -121,12 +137,14 @@ export function createRoutineFromOption(
       .values({
         id: routineId,
         userId,
-        name: `${program.name} · ${option.name}`,
+        // El nombre no lleva el horario: el usuario puede cambiar los días.
+        name: `${program.name} · ${choice.days} días`,
         sourceProgramId: choice.programId,
       })
       .run();
 
-    option.week.forEach((templateId, weekday) => {
+    const week = choice.weekdays ? placeSessions(option.week, choice.weekdays) : option.week;
+    week.forEach((templateId, weekday) => {
       const template = templateId === 'rest' ? null : readTemplate(tx, templateId);
       const dayId = newId();
       tx.insert(routineDay)

@@ -30,7 +30,7 @@ export function WorkoutDone({ workout, unit, onTrainAgain, onAdjustRoutine }: Pr
       <ScrollView contentContainerStyle={styles.content}>
         <View>
           <Text style={styles.muted}>Hoy · {workout.dayName ?? 'Libre'}</Text>
-          <Text style={styles.title}>Entrenamiento hecho 💪</Text>
+          <Text style={styles.title}>Entrenamiento hecho</Text>
         </View>
 
         <View style={styles.stats}>
