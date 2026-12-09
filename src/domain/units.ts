@@ -8,6 +8,13 @@ import { roundTo } from './numbers';
 
 const KG_PER_LB = 0.45359237;
 
+/** El peso corporal se muestra con un decimal: 0.5 kg es demasiado grueso para seguirlo. */
+export const BODY_WEIGHT_PRECISION = 0.1;
+
+/** Peso corporal guardado → valor en pantalla, con un decimal. */
+export const toDisplayBodyWeight = (kg: number, unit: WeightUnit) =>
+  roundTo(unit === 'kg' ? kg : kg / KG_PER_LB, BODY_WEIGHT_PRECISION);
+
 /** Paso mínimo de los pesos en pantalla: 0.5 kg o 0.5 lb. */
 export const WEIGHT_PRECISION = 0.5;
 

@@ -1,18 +1,41 @@
-import { ScrollView, StyleSheet, Switch, Text } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/Card';
+import { Chip } from '@/components/Chip';
 import { SETTING_ICONS } from '@/components/icons/settingIcons';
+import { StrokeIcon } from '@/components/icons/StrokeIcon';
+import { AttendanceGrid } from '@/components/profile/AttendanceGrid';
+import { BodyWeightCard } from '@/components/profile/BodyWeightCard';
+import { EditProfileSheet } from '@/components/profile/EditProfileSheet';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
+import { StatTile } from '@/components/StatTile';
 import { db } from '@/db/client';
+import { newId } from '@/db/ids';
+import { formatMonthYear } from '@/domain/dates';
 import type { TrainingGoal, WeightUnit } from '@/domain/enums';
+import { LEVEL_NAMES } from '@/domain/levels';
 import { formatScheme, suggestedScheme } from '@/domain/training';
-import { INCREMENT_OPTIONS } from '@/domain/units';
+import { formatVolume, INCREMENT_OPTIONS } from '@/domain/units';
 import { useFocusData } from '@/hooks/useFocusData';
-import { getProfile, getRepSchemes, updateSettings, type SettingsPatch } from '@/services/profile';
-import { color, font, space } from '@/theme';
+import {
+  getBodyWeights,
+  getProfile,
+  getRepSchemes,
+  logBodyWeight,
+  updatePersonalData,
+  updateSettings,
+  type PersonalData,
+  type SettingsPatch,
+} from '@/services/profile';
+import { getProgressData } from '@/services/progress';
+import { getAttendance, getTotals } from '@/services/stats';
+import { color, font, radius, space } from '@/theme';
+
+const ATTENDANCE_WEEKS = 12;
 
 const GOALS: { value: TrainingGoal; label: string; description: string }[] = [
   {
@@ -37,19 +60,39 @@ const UNITS: { value: WeightUnit; label: string }[] = [
   { value: 'lb', label: 'lb' },
 ];
 
-const loadProfile = () => ({ profile: getProfile(db), rules: getRepSchemes(db) });
+const loadProfile = () => {
+  const now = new Date();
+  // Nivel general: el más alto alcanzado en los básicos con tabla de niveles.
+  const levels = getProgressData(db, now).exercises.flatMap((e) => e.level?.current.level ?? []);
+  return {
+    now,
+    profile: getProfile(db),
+    rules: getRepSchemes(db),
+    totals: getTotals(db),
+    attendance: getAttendance(db, now, ATTENDANCE_WEEKS),
+    weights: getBodyWeights(db),
+    level: levels.length > 0 ? LEVEL_NAMES[Math.max(...levels)] : null,
+  };
+};
 
-/**
- * Perfil con los ajustes que cambian el comportamiento de la app.
- * shortcut: el resto del perfil (peso corporal, metas, logros, exportar) llega en la Fase 3.
- */
+/** Perfil: quién eres, cuánto entrenas, tu cuerpo, tu objetivo y los ajustes. */
 export default function ProfileScreen() {
   const [data, reload] = useFocusData(loadProfile);
+  const [editing, setEditing] = useState(false);
   if (!data) return null;
-  const { profile, rules } = data;
+  const { profile, rules, totals, attendance, now } = data;
 
   const save = (patch: SettingsPatch) => {
     updateSettings(db, patch, new Date());
+    reload();
+  };
+  const savePersonal = (personal: PersonalData) => {
+    updatePersonalData(db, personal, new Date());
+    setEditing(false);
+    reload();
+  };
+  const logWeight = (kg: number) => {
+    logBodyWeight(db, kg, new Date(), newId);
     reload();
   };
 
@@ -61,7 +104,56 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Perfil</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>Perfil</Text>
+          <Pressable
+            style={styles.editButton}
+            accessibilityRole="button"
+            accessibilityLabel="Editar perfil"
+            onPress={() => setEditing(true)}>
+            <StrokeIcon shapes={SETTING_ICONS.edit} size={18} color={color.text} />
+          </Pressable>
+        </View>
+
+        <Card hero style={styles.hero}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{profile.displayName.charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={styles.fill}>
+            <Text style={styles.name}>{profile.displayName}</Text>
+            <Text style={styles.muted}>
+              Miembro desde {formatMonthYear(new Date(profile.createdAt))}
+            </Text>
+            <View style={styles.chips}>
+              {data.level && <Chip label={data.level} variant="selected" />}
+              <Chip label={goal.label} />
+            </View>
+          </View>
+        </Card>
+
+        <View style={styles.stats}>
+          <StatTile label="Entrenos" value={String(totals.workouts)} />
+          <StatTile label="Volumen total" value={formatVolume(totals.volumeKg, unit)} />
+          <StatTile label="Récords" value={String(totals.records)} highlight={totals.records > 0} />
+        </View>
+
+        <SectionHeader
+          title={`Asistencia · ${ATTENDANCE_WEEKS} semanas · ${attendance.perWeek} días/sem`}
+        />
+        <Card>
+          <AttendanceGrid days={attendance.days} />
+        </Card>
+
+        <SectionHeader title="Datos corporales" />
+        <BodyWeightCard
+          key={unit}
+          weights={data.weights}
+          unit={unit}
+          heightCm={profile.heightCm}
+          birthDate={profile.birthDate}
+          onLog={logWeight}
+          now={now}
+        />
 
         <SectionHeader title="Objetivo de entrenamiento" />
         <Card style={styles.goalCard}>
@@ -123,11 +215,17 @@ export default function ProfileScreen() {
             />
           </SettingRow>
         </Card>
-
-        <Text style={[styles.muted, styles.next]}>
-          Peso corporal, metas, logros y exportar tus datos llegan en la Fase 3.
-        </Text>
       </ScrollView>
+
+      {editing && (
+        <EditProfileSheet
+          visible
+          initial={profile}
+          now={now}
+          onSave={savePersonal}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -136,9 +234,31 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg },
   content: { padding: space.screen, gap: space.gap, paddingBottom: space.screen * 2 },
   title: { color: color.text, fontSize: font.title, fontWeight: '800', letterSpacing: -0.5 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  editButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.small,
+    backgroundColor: color.surface2,
+  },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: color.accent,
+  },
+  avatarText: { color: color.bg, fontSize: 28, fontWeight: '800' },
+  fill: { flex: 1 },
+  name: { color: color.text, fontSize: font.heading, fontWeight: '800' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.sm },
+  stats: { flexDirection: 'row', gap: space.sm },
   muted: { color: color.textMuted, fontSize: font.caption, lineHeight: 18 },
   strong: { color: color.text, fontWeight: '700' },
   goalCard: { gap: space.md },
   settings: { paddingVertical: space.xs },
-  next: { textAlign: 'center', marginTop: space.lg },
 });
