@@ -6,11 +6,13 @@ import { Card } from '@/components/Card';
 import { Chip } from '@/components/Chip';
 import { SETTING_ICONS } from '@/components/icons/settingIcons';
 import { StrokeIcon } from '@/components/icons/StrokeIcon';
+import { AchievementGrid } from '@/components/profile/AchievementGrid';
 import { AttendanceGrid } from '@/components/profile/AttendanceGrid';
 import { BodyWeightCard } from '@/components/profile/BodyWeightCard';
 import { EditProfileSheet } from '@/components/profile/EditProfileSheet';
 import { GoalsCard } from '@/components/profile/GoalsCard';
 import { NewGoalSheet } from '@/components/profile/NewGoalSheet';
+import { StreakCard } from '@/components/profile/StreakCard';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
@@ -33,6 +35,7 @@ import {
   type PersonalData,
   type SettingsPatch,
 } from '@/services/profile';
+import { getAchievements, getStreak, unlockAchievements } from '@/services/achievements';
 import { createGoal, currentGoalValue, deleteGoal, getGoals, type NewGoal } from '@/services/goals';
 import { getProgressData } from '@/services/progress';
 import { getAttendance, getTotals } from '@/services/stats';
@@ -68,8 +71,12 @@ const loadProfile = () => {
   // Nivel general: el más alto alcanzado en los básicos con tabla de niveles.
   const progress = getProgressData(db, now).exercises;
   const levels = progress.flatMap((e) => e.level?.current.level ?? []);
+  // Al abrir el perfil se guardan los logros que ya se cumplen.
+  unlockAchievements(db, now);
   return {
     now,
+    achievements: getAchievements(db),
+    streak: getStreak(db, now),
     profile: getProfile(db),
     rules: getRepSchemes(db),
     totals: getTotals(db),
@@ -153,6 +160,8 @@ export default function ProfileScreen() {
           <StatTile label="Récords" value={String(totals.records)} highlight={totals.records > 0} />
         </View>
 
+        <StreakCard streak={data.streak} />
+
         <SectionHeader
           title={`Asistencia · ${ATTENDANCE_WEEKS} semanas · ${attendance.perWeek} días/sem`}
         />
@@ -192,6 +201,13 @@ export default function ProfileScreen() {
           action={{ label: '+ Nueva', onPress: () => setNewGoal(true) }}
         />
         <GoalsCard goals={data.goals} unit={unit} onDelete={removeGoal} />
+
+        <SectionHeader
+          title={`Logros · ${data.achievements.filter((a) => a.unlockedAt).length} de ${data.achievements.length}`}
+        />
+        <Card>
+          <AchievementGrid achievements={data.achievements} />
+        </Card>
 
         <SectionHeader title="Ajustes" />
         <Card style={styles.settings}>
