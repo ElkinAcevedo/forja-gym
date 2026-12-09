@@ -17,14 +17,17 @@ import { SectionHeader } from '@/components/SectionHeader';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
 import { StatTile } from '@/components/StatTile';
+import { Toast } from '@/components/Toast';
 import { db } from '@/db/client';
 import { newId } from '@/db/ids';
-import { formatMonthYear } from '@/domain/dates';
+import { shareCsv } from '@/device/exportFile';
+import { formatMonthYear, toDateKey } from '@/domain/dates';
 import type { TrainingGoal, WeightUnit } from '@/domain/enums';
 import { LEVEL_NAMES } from '@/domain/levels';
 import { formatScheme, suggestedScheme } from '@/domain/training';
 import { formatVolume, INCREMENT_OPTIONS } from '@/domain/units';
 import { useFocusData } from '@/hooks/useFocusData';
+import { useToast } from '@/hooks/useToast';
 import {
   getBodyWeights,
   getProfile,
@@ -36,6 +39,7 @@ import {
   type SettingsPatch,
 } from '@/services/profile';
 import { getAchievements, getStreak, unlockAchievements } from '@/services/achievements';
+import { buildHistoryCsv } from '@/services/export';
 import { createGoal, currentGoalValue, deleteGoal, getGoals, type NewGoal } from '@/services/goals';
 import { getProgressData } from '@/services/progress';
 import { getAttendance, getTotals } from '@/services/stats';
@@ -93,6 +97,7 @@ export default function ProfileScreen() {
   const [data, reload] = useFocusData(loadProfile);
   const [editing, setEditing] = useState(false);
   const [newGoal, setNewGoal] = useState(false);
+  const toast = useToast();
   if (!data) return null;
   const { profile, rules, totals, attendance, now } = data;
 
@@ -113,6 +118,17 @@ export default function ProfileScreen() {
   const removeGoal = (id: string) => {
     deleteGoal(db, id, new Date());
     reload();
+  };
+  const exportHistory = async () => {
+    try {
+      const shared = await shareCsv(
+        `forja-historial-${toDateKey(new Date())}.csv`,
+        buildHistoryCsv(db),
+      );
+      if (!shared) toast.show('Este móvil no permite compartir archivos');
+    } catch {
+      toast.show('No se pudo exportar el historial');
+    }
   };
   const logWeight = (kg: number) => {
     logBodyWeight(db, kg, new Date(), newId);
@@ -242,8 +258,7 @@ export default function ProfileScreen() {
           <SettingRow
             icon={SETTING_ICONS.autofill}
             title="Autollenar series"
-            description="Precargar con tu última sesión"
-            last>
+            description="Precargar con tu última sesión">
             <Switch
               accessibilityLabel="Autollenar series"
               value={profile.autofill}
@@ -252,9 +267,25 @@ export default function ProfileScreen() {
               thumbColor={profile.autofill ? color.bg : color.textMuted}
             />
           </SettingRow>
+
+          <SettingRow
+            icon={SETTING_ICONS.export}
+            title="Exportar mis datos"
+            description="Historial completo en CSV"
+            last>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Exportar historial en CSV"
+              onPress={exportHistory}
+              hitSlop={10}
+              style={styles.exportButton}>
+              <Text style={styles.exportText}>Exportar</Text>
+            </Pressable>
+          </SettingRow>
         </Card>
       </ScrollView>
 
+      <Toast message={toast.message} />
       {newGoal && (
         <NewGoalSheet
           exercises={data.trained}
@@ -291,6 +322,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.small,
     backgroundColor: color.surface2,
   },
+  exportButton: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.small,
+    backgroundColor: color.surface2,
+  },
+  exportText: { color: color.accent, fontWeight: '700' },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
     width: 64,
