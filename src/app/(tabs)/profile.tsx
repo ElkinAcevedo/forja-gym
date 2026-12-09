@@ -9,6 +9,8 @@ import { StrokeIcon } from '@/components/icons/StrokeIcon';
 import { AttendanceGrid } from '@/components/profile/AttendanceGrid';
 import { BodyWeightCard } from '@/components/profile/BodyWeightCard';
 import { EditProfileSheet } from '@/components/profile/EditProfileSheet';
+import { GoalsCard } from '@/components/profile/GoalsCard';
+import { NewGoalSheet } from '@/components/profile/NewGoalSheet';
 import { SectionHeader } from '@/components/SectionHeader';
 import { Segmented } from '@/components/Segmented';
 import { SettingRow } from '@/components/SettingRow';
@@ -31,6 +33,7 @@ import {
   type PersonalData,
   type SettingsPatch,
 } from '@/services/profile';
+import { createGoal, currentGoalValue, deleteGoal, getGoals, type NewGoal } from '@/services/goals';
 import { getProgressData } from '@/services/progress';
 import { getAttendance, getTotals } from '@/services/stats';
 import { color, font, radius, space } from '@/theme';
@@ -63,7 +66,8 @@ const UNITS: { value: WeightUnit; label: string }[] = [
 const loadProfile = () => {
   const now = new Date();
   // Nivel general: el más alto alcanzado en los básicos con tabla de niveles.
-  const levels = getProgressData(db, now).exercises.flatMap((e) => e.level?.current.level ?? []);
+  const progress = getProgressData(db, now).exercises;
+  const levels = progress.flatMap((e) => e.level?.current.level ?? []);
   return {
     now,
     profile: getProfile(db),
@@ -72,6 +76,8 @@ const loadProfile = () => {
     attendance: getAttendance(db, now, ATTENDANCE_WEEKS),
     weights: getBodyWeights(db),
     level: levels.length > 0 ? LEVEL_NAMES[Math.max(...levels)] : null,
+    goals: getGoals(db),
+    trained: progress.map((e) => e.exercise),
   };
 };
 
@@ -79,6 +85,7 @@ const loadProfile = () => {
 export default function ProfileScreen() {
   const [data, reload] = useFocusData(loadProfile);
   const [editing, setEditing] = useState(false);
+  const [newGoal, setNewGoal] = useState(false);
   if (!data) return null;
   const { profile, rules, totals, attendance, now } = data;
 
@@ -89,6 +96,15 @@ export default function ProfileScreen() {
   const savePersonal = (personal: PersonalData) => {
     updatePersonalData(db, personal, new Date());
     setEditing(false);
+    reload();
+  };
+  const saveGoal = (goal: NewGoal) => {
+    createGoal(db, goal, new Date(), newId);
+    setNewGoal(false);
+    reload();
+  };
+  const removeGoal = (id: string) => {
+    deleteGoal(db, id, new Date());
     reload();
   };
   const logWeight = (kg: number) => {
@@ -171,6 +187,12 @@ export default function ProfileScreen() {
           </Text>
         </Card>
 
+        <SectionHeader
+          title="Mis metas"
+          action={{ label: '+ Nueva', onPress: () => setNewGoal(true) }}
+        />
+        <GoalsCard goals={data.goals} unit={unit} onDelete={removeGoal} />
+
         <SectionHeader title="Ajustes" />
         <Card style={styles.settings}>
           <SettingRow
@@ -217,6 +239,16 @@ export default function ProfileScreen() {
         </Card>
       </ScrollView>
 
+      {newGoal && (
+        <NewGoalSheet
+          exercises={data.trained}
+          unit={unit}
+          incrementKg={profile.incrementKg}
+          currentOf={(kind, exerciseId) => currentGoalValue(db, kind, exerciseId)}
+          onSave={saveGoal}
+          onClose={() => setNewGoal(false)}
+        />
+      )}
       {editing && (
         <EditProfileSheet
           visible
