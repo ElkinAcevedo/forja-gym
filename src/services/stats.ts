@@ -7,21 +7,24 @@ import type { AppDatabase } from '@/db/types';
 export type WeekSummary = {
   /** Entrenamientos con al menos una serie registrada. */
   sessions: number;
-  /** Suma de peso × reps de todas las series, en kg. */
+  /** Suma de peso × reps de todas las series, en kg (mancuernas ×2, ver `loadFactor`). */
   volumeKg: number;
   records: number;
 };
 
 /** Resumen de las series completadas entre `from` (incluido) y `to` (excluido). */
 export function getWeekSummary(db: AppDatabase, from: Date, to: Date): WeekSummary {
-  const { setLog } = schema;
+  const { setLog, exercise } = schema;
   const row = db
     .select({
       sessions: sql<number>`count(distinct ${setLog.sessionId})`,
-      volumeKg: sql<number>`coalesce(sum(${setLog.weightKg} * ${setLog.reps}), 0)`,
+      // Mismo criterio que `setVolume`: con mancuernas se anota una y se mueven dos.
+      volumeKg: sql<number>`coalesce(sum(${setLog.weightKg} * ${setLog.reps} *
+        (case when ${exercise.equipmentId} = 'mancuernas' then 2 else 1 end)), 0)`,
       records: sql<number>`coalesce(sum(${setLog.isPr}), 0)`,
     })
     .from(setLog)
+    .innerJoin(exercise, eq(exercise.id, setLog.exerciseId))
     .where(
       and(
         gte(setLog.completedAt, from.toISOString()),

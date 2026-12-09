@@ -110,6 +110,17 @@ describe('servicios de lectura', () => {
       expect(summary).toEqual({ sessions: 2, volumeKg: 2525, records: 1 });
     });
 
+    it('con mancuernas el volumen cuenta las dos', () => {
+      db.run(sql`INSERT INTO set_log (id, user_id, session_id, exercise_id, position, weight_kg, reps, completed_at) VALUES
+        ('e', ${userId}, 's2', 'bancamancuernas', 0, 20, 10, '2026-11-25T18:10:00.000Z')`);
+      const summary = getWeekSummary(
+        db,
+        new Date('2026-11-23T00:00:00.000Z'),
+        new Date('2026-11-30T00:00:00.000Z'),
+      );
+      expect(summary.volumeKg).toBe(2525 + 2 * 20 * 10);
+    });
+
     it('no cuenta las series fuera del rango', () => {
       const summary = getWeekSummary(
         db,

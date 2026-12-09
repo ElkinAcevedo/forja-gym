@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq, isNull } from 'drizzle-orm';
 
 import * as schema from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
@@ -46,4 +46,16 @@ export function updateSettings(db: AppDatabase, patch: SettingsPatch, now: Date)
     .where(eq(schema.userProfile.id, profile.id))
     .run();
   return getProfile(db);
+}
+
+/** Último peso corporal registrado, en kg; `null` si nunca se ha registrado. */
+export function getLatestBodyWeightKg(db: AppDatabase): number | null {
+  const { bodyWeight } = schema;
+  const row = db
+    .select({ kg: bodyWeight.kg })
+    .from(bodyWeight)
+    .where(isNull(bodyWeight.deletedAt))
+    .orderBy(desc(bodyWeight.date))
+    .get();
+  return row?.kg ?? null;
 }
