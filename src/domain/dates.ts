@@ -54,3 +54,7 @@ export function weekDates(date: Date): Date[] {
 /** "Jueves, 26 de noviembre" */
 export const formatLongDate = (date: Date) =>
   `${WEEKDAY_NAMES[weekdayIndex(date)]}, ${date.getDate()} de ${MONTH_NAMES[date.getMonth()]}`;
+
+/** "3 dic": fecha corta para los ejes de las gráficas. */
+export const formatShortDate = (date: Date) =>
+  `${date.getDate()} ${MONTH_NAMES[date.getMonth()].slice(0, 3)}`;
