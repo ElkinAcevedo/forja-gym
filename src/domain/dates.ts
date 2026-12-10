@@ -54,3 +54,33 @@ export function weekDates(date: Date): Date[] {
 /** "Jueves, 26 de noviembre" */
 export const formatLongDate = (date: Date) =>
   `${WEEKDAY_NAMES[weekdayIndex(date)]}, ${date.getDate()} de ${MONTH_NAMES[date.getMonth()]}`;
+
+/** "3 dic": fecha corta para los ejes de las gráficas. */
+export const formatShortDate = (date: Date) =>
+  `${date.getDate()} ${MONTH_NAMES[date.getMonth()].slice(0, 3)}`;
+
+/** "marzo de 2026" */
+export const formatMonthYear = (date: Date) =>
+  `${MONTH_NAMES[date.getMonth()]} de ${date.getFullYear()}`;
+
+/** Día local en formato YYYY-MM-DD (así se guardan los días del peso corporal). */
+export const toDateKey = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+/** Fecha YYYY-MM-DD válida (existe en el calendario), o `null`. */
+export function parseDateKey(text: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim());
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(year, month - 1, day);
+  return toDateKey(date) === text.trim() ? date : null;
+}
+
+/** Años cumplidos el día `now` por alguien nacido en `birth`. */
+export function ageOn(birth: Date, now: Date): number {
+  const age = now.getFullYear() - birth.getFullYear();
+  const hadBirthday =
+    now.getMonth() > birth.getMonth() ||
+    (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate());
+  return hadBirthday ? age : age - 1;
+}

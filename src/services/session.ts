@@ -11,6 +11,7 @@ import * as schema from '@/db/schema';
 import type { AppDatabase, IdGenerator } from '@/db/types';
 import { weekdayIndex } from '@/domain/dates';
 import type { WeightUnit } from '@/domain/enums';
+import { setVolume } from '@/domain/progress';
 import { isNewRecord } from '@/domain/records';
 import { suggestedScheme, type RepScheme } from '@/domain/training';
 import { isSessionStale, type SetValues } from '@/domain/workout';
@@ -224,7 +225,12 @@ export function getFinishedToday(db: AppDatabase, now: Date): FinishedWorkout | 
         .map(valuesOf),
     })),
     setCount: sets.length,
-    volumeKg: sets.reduce((sum, s) => sum + (s.weightKg ?? 0) * (s.reps ?? 0), 0),
+    volumeKg: sets.reduce(
+      (sum, s) =>
+        sum +
+        setVolume(s.weightKg, s.reps, cards.find((c) => c.id === s.exerciseId)?.equipmentId ?? ''),
+      0,
+    ),
     records: sets.filter((s) => s.isPr).length,
     routineDayId: session.routineDayId,
     skipped: getExerciseCards(
