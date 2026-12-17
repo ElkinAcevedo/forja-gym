@@ -18,8 +18,10 @@ npm test          # todo debe pasar antes de empezar
 ```
 
 - Node.js 24 (ver [`.nvmrc`](.nvmrc)).
-- En el móvil (Android) instala **FORJA Dev**: pide a Elkin el enlace del APK del build de
-  desarrollo. Convive con la app normal y no toca sus datos.
+- En el móvil (Android) instala **FORJA Dev**: descarga `forja-dev.apk` de la
+  [última release](https://github.com/ElkinAcevedo/forja-gym/releases/latest) (no hace falta
+  compilar). Convive con la app normal y no toca sus datos. Solo hay que reinstalarla cuando
+  cambia algo nativo; la release más reciente siempre trae el build al día.
 - `npm start` sirve el código a FORJA Dev (escanea el QR). Usa siempre `npm start`, no
   `npx expo start` a secas: define `APP_VARIANT=development`.
 
