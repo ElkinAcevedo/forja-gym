@@ -1,3 +1,6 @@
+import { and, eq, isNull } from 'drizzle-orm';
+
+import * as schema from '@/db/schema';
 import { ensureStarterData } from '@/db/starter';
 import { createTestDatabase, sequentialIds, type TestDatabase } from '@/db/testing';
 import type { SetValues } from '@/domain/workout';
@@ -159,6 +162,23 @@ describe('servicio de sesión', () => {
     const { setId } = logBench(kg(80, 8), MONDAY);
     deleteSet(db, setId, MONDAY);
     expect(getWorkoutPlan(db, MONDAY).exercises[0].savedSets).toEqual([]);
+  });
+
+  it('al desmarcar un récord, la serie que lo igualaba pasa a ser récord', () => {
+    logBench(kg(80, 8), MONDAY, 0);
+    finishSession(db, getWorkoutPlan(db, MONDAY).session!.id, MONDAY);
+
+    const first = logBench(kg(85, 6), NEXT_MONDAY, 0);
+    const second = logBench(kg(85, 5), NEXT_MONDAY, 1);
+    expect([first.isPr, second.isPr]).toEqual([true, false]);
+
+    deleteSet(db, first.setId, NEXT_MONDAY);
+    const records = db
+      .select({ id: schema.setLog.id })
+      .from(schema.setLog)
+      .where(and(eq(schema.setLog.isPr, true), isNull(schema.setLog.deletedAt)))
+      .all();
+    expect(records).toEqual([{ id: second.setId }]);
   });
 
   it('eliminar una serie sube una posición las siguientes', () => {

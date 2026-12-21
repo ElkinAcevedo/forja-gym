@@ -341,13 +341,42 @@ export function saveSet(
   });
 }
 
+/**
+ * Vuelve a decidir qué series del ejercicio son récord, con la misma regla que al guardar.
+ * Hace falta al quitar una: la serie que solo igualaba el récord quitado pasa a serlo.
+ */
+function refreshRecords(db: AppDatabase, exerciseId: string, at: string) {
+  const { setLog } = schema;
+  const sets = db
+    .select({ id: setLog.id, weightKg: setLog.weightKg, isPr: setLog.isPr })
+    .from(setLog)
+    .where(and(eq(setLog.exerciseId, exerciseId), isNull(setLog.deletedAt)))
+    // rowid desempata las series guardadas en el mismo instante: el orden en que se guardaron.
+    .orderBy(asc(setLog.completedAt), sql`rowid`)
+    .all();
+  let best: number | null = null;
+  for (const set of sets) {
+    const isPr = isNewRecord(set.weightKg, best);
+    if (isPr !== set.isPr) {
+      db.update(setLog).set({ isPr, updatedAt: at }).where(eq(setLog.id, set.id)).run();
+    }
+    if (set.weightKg !== null && (best === null || set.weightKg > best)) best = set.weightKg;
+  }
+}
+
 /** Quita una serie confirmada (al desmarcar ✓). Borrado lógico, para poder sincronizarlo. */
 export function deleteSet(db: AppDatabase, setId: string, now: Date) {
   const at = now.toISOString();
-  db.update(schema.setLog)
-    .set({ deletedAt: at, updatedAt: at })
-    .where(eq(schema.setLog.id, setId))
-    .run();
+  const { setLog } = schema;
+  db.transaction((tx) => {
+    const set = tx
+      .update(setLog)
+      .set({ deletedAt: at, updatedAt: at })
+      .where(eq(setLog.id, setId))
+      .returning({ exerciseId: setLog.exerciseId })
+      .get();
+    if (set) refreshRecords(tx, set.exerciseId, at);
+  });
 }
 
 /**
@@ -377,6 +406,7 @@ export function removeSet(
       .set({ position: sql`${setLog.position} - 1`, updatedAt: at })
       .where(and(sameExercise, gt(setLog.position, position)))
       .run();
+    refreshRecords(tx, exerciseId, at);
   });
 }
 
