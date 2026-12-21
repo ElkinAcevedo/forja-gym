@@ -94,6 +94,24 @@ describe('seedCatalog', () => {
     expect(count('muscle')).toBe(19);
   });
 
+  it('al retirar un músculo que usa un ejercicio propio, recarga igual', () => {
+    seedCatalog(db);
+    db.run(sql`INSERT INTO muscle (id, name, view, muscle_group)
+               VALUES ('hombros', 'Hombros', 'front', 'Hombros')`);
+    db.run(sql`INSERT INTO exercise (id, name, equipment_id, is_compound, is_custom)
+               VALUES ('mio', 'Mi press', ${EQUIPMENT[0].id}, 0, 1)`);
+    db.run(sql`INSERT INTO exercise_muscle (exercise_id, muscle_id, role)
+               VALUES ('mio', 'hombros', 'primary'), ('mio', 'pecho', 'secondary')`);
+    db.run(sql`PRAGMA user_version = 0`);
+
+    expect(seedCatalog(db)).toBe(true);
+    expect(count('muscle')).toBe(19);
+    // El ejercicio propio sigue y conserva los músculos que siguen existiendo.
+    expect(db.all(sql`SELECT muscle_id FROM exercise_muscle WHERE exercise_id = 'mio'`)).toEqual([
+      { muscle_id: 'pecho' },
+    ]);
+  });
+
   it('al recargar el catálogo conserva los entrenamientos del usuario', () => {
     seedCatalog(db);
     db.run(sql`INSERT INTO user_profile (id, display_name) VALUES ('u1', 'Atleta')`);

@@ -81,15 +81,22 @@ export function seedCatalog(db: AppDatabase): boolean {
       MUSCLES.map(({ id, name, view, group }) => ({ id, name, view, muscleGroup: group })),
       schema.muscle.id,
     );
-    // Solo `exercise_muscle` (ya vaciada) apunta a los músculos: se pueden quitar los retirados.
-    tx.delete(schema.muscle)
+    // Solo `exercise_muscle` apunta a los músculos. Del catálogo ya está vacía, pero los
+    // ejercicios propios conservan los suyos: sin quitarles antes los retirados, la clave
+    // foránea haría fallar toda la recarga y la app no arrancaría.
+    const retired = notInArray(
+      schema.muscle.id,
+      MUSCLES.map((m) => m.id),
+    );
+    tx.delete(schema.exerciseMuscle)
       .where(
-        notInArray(
-          schema.muscle.id,
-          MUSCLES.map((m) => m.id),
+        inArray(
+          schema.exerciseMuscle.muscleId,
+          tx.select({ id: schema.muscle.id }).from(schema.muscle).where(retired),
         ),
       )
       .run();
+    tx.delete(schema.muscle).where(retired).run();
     upsert(schema.equipment, [...EQUIPMENT], schema.equipment.id);
 
     const exercises = EXERCISE_LIST;
