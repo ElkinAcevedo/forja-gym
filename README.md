@@ -14,7 +14,26 @@
 
 FORJA es una app móvil de gimnasio **local-first**: funciona sin conexión, guarda cada serie al instante en el teléfono y solo usa la nube como respaldo opcional.
 
-> **Estado:** en desarrollo activo, Fase 0 (base del proyecto). Consulta la [hoja de ruta](#hoja-de-ruta).
+> **Estado:** en desarrollo activo. Fases 0 a 3 terminadas; en pruebas de uso real antes de la Fase 4. Consulta la [hoja de ruta](#hoja-de-ruta).
+
+## Capturas
+
+Capturas reales de la app en Android.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/capturas/inicio.jpg" width="200" alt="Inicio"><br><sub>Inicio</sub></td>
+    <td align="center"><img src="docs/capturas/registro.jpg" width="200" alt="Registro de series"><br><sub>Registro de series</sub></td>
+    <td align="center"><img src="docs/capturas/selector.jpg" width="200" alt="Elegir ejercicio por músculo"><br><sub>Elegir ejercicio por músculo</sub></td>
+    <td align="center"><img src="docs/capturas/mis-rutinas.jpg" width="200" alt="Mis rutinas"><br><sub>Mis rutinas</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/capturas/populares.jpg" width="200" alt="Rutinas populares"><br><sub>Rutinas populares</sub></td>
+    <td align="center"><img src="docs/capturas/progreso.jpg" width="200" alt="Progreso"><br><sub>Progreso</sub></td>
+    <td align="center"><img src="docs/capturas/perfil.jpg" width="200" alt="Perfil, racha y asistencia"><br><sub>Perfil, racha y asistencia</sub></td>
+    <td align="center"><img src="docs/capturas/logros.jpg" width="200" alt="Logros y ajustes"><br><sub>Logros y ajustes</sub></td>
+  </tr>
+</table>
 
 ## Funcionalidades
 
@@ -93,10 +112,11 @@ Tema oscuro con **Grafito** `#0D0F13` y **Lima** `#C8F135` como base. El lima ma
 
 ## Hoja de ruta
 
-- [ ] **Fase 0 · Base:** proyecto, base de datos, catálogo de ejercicios y sistema de diseño
-- [ ] **Fase 1 · Registro (MVP):** inicio, registro rápido, selector por imagen y temporizador
-- [ ] **Fase 2 · Rutinas:** mis rutinas, editor de día, rutinas populares y asistente
-- [ ] **Fase 3 · Progreso y perfil:** gráficas, niveles, metas, logros e imágenes de ejercicios
+- [x] **Fase 0 · Base:** proyecto, base de datos, catálogo de ejercicios y sistema de diseño
+- [x] **Fase 1 · Registro (MVP):** inicio, registro rápido, selector por imagen y temporizador
+- [x] **Fase 2 · Rutinas:** mis rutinas, editor de día, rutinas populares y asistente
+- [x] **Fase 3 · Progreso y perfil:** gráficas, niveles, metas, logros y exportación a CSV
+- [ ] **Cómo se hace:** imágenes y guía de cada ejercicio ([#12](https://github.com/ElkinAcevedo/forja-gym/issues/12))
 - [ ] **Fase 4 · Nube y respaldo:** cuenta, sincronización y copia de seguridad
 
 ## Licencia
