@@ -43,7 +43,7 @@ export function GoalsCard({ goals, unit, onDelete }: Props) {
             style={styles.goal}
             onLongPress={() => setDeleting(goal)}
             accessibilityRole="button"
-            accessibilityHint="Mantén pulsado para quitar la meta"
+            accessibilityHint="Mantén pulsado o abre las acciones para quitar la meta"
             // VoiceOver no ofrece la pulsación larga: la acción aparece en su menú (y en TalkBack).
             accessibilityActions={[{ name: 'delete', label: 'Quitar meta' }]}
             onAccessibilityAction={() => setDeleting(goal)}>
